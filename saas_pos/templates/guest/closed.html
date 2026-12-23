@@ -1,0 +1,12 @@
+{% extends 'guest/_layout.html' %}
+{% block title %}{{ restaurant.name }}{% endblock %}
+{% block guest %}
+<div class="grid min-h-dvh place-items-center p-8 text-center">
+  <div>
+    <span class="mx-auto grid size-16 place-items-center rounded-3xl bg-stone-900 text-white">{% icon 'moon' 'size-7' %}</span>
+    <h1 class="mt-5 font-display text-3xl font-bold">{{ restaurant.name }}</h1>
+    <p class="mt-2 text-stone-600">Ordering from the table is paused right now. Please ask a member of staff to take your order.</p>
+    {% if table %}<p class="mt-4 text-sm text-stone-400">Table {{ table.table_number }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}

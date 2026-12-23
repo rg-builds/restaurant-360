@@ -20,6 +20,7 @@ urlpatterns = [
     
     path('add-restaurant/', views.add_restaurant, name='add_restaurant'),
     path('edit-restaurant/<int:pk>/', views.edit_restaurant, name='edit_restaurant'),
+    path('delete-restaurant/<int:pk>/', views.delete_restaurant, name='delete_restaurant'),
 
     # --- 4. MANAGEMENT ---
     path('menu/', views.manage_menu, name='manage_menu'),

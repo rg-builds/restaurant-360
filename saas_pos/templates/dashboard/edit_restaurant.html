@@ -9,11 +9,12 @@
     {% include 'partials/field.html' with field=form.address %}
     {% include 'partials/field.html' with field=form.phone %}
     {% include 'partials/field.html' with field=form.upi_id %}
-    {% include 'partials/field.html' with field=form.is_active hint="Pause to stop the restaurant taking QR orders" %}
+    {% include 'partials/field.html' with field=form.is_active hint="Turn off to pause: guests who scan a table QR see that ordering is paused" %}
     <div><label class="label">Logo</label>{{ form.logo }}</div>
     <input type="hidden" name="razorpay_key_id" value="{{ restaurant.razorpay_key_id|default:'' }}" />
     <input type="hidden" name="razorpay_key_secret" value="{{ restaurant.razorpay_key_secret|default:'' }}" />
   </section>
   <button class="btn btn-primary btn-lg btn-block">{% icon 'check' 'size-[18px]' %}Save</button>
 </form>
+{% include 'dashboard/_danger_zone.html' %}
 {% endblock %}

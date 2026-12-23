@@ -1,0 +1,5 @@
+<section class="mx-auto mt-8 max-w-2xl rounded-2xl border border-red-200 bg-red-50/60 p-5">
+  <h2 class="flex items-center gap-2 font-bold text-red-800">{% icon 'trash-2' 'size-5' %}Delete this restaurant</h2>
+  <p class="mt-1 text-sm text-red-900/80">Removes {{ restaurant.name }} with its menu, tables, QR codes, orders and every staff login. This can't be undone. To stop orders for a while instead, turn off <strong>Active</strong> under Edit.</p>
+  <a href="{% url 'delete_restaurant' restaurant.pk %}" class="btn btn-danger mt-4">{% icon 'trash-2' 'size-4' %}Delete restaurant</a>
+</section>

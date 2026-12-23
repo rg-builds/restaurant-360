@@ -54,7 +54,7 @@
   <header class="no-print lg:hidden sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-stone-200/60 bg-cream/85 backdrop-blur px-4 h-14">
     <a href="{% url 'dashboard' %}" class="flex min-w-0 items-center gap-2">
       <span class="grid place-items-center size-8 rounded-lg bg-brand-600 text-white">{% icon 'utensils' 'size-[18px]' %}</span>
-      <span class="truncate font-extrabold tracking-tight">{% firstof user.owned_restaurant.name user.restaurant.name BRAND_NAME %}</span>
+      <span class="truncate font-extrabold tracking-tight">{% if user.role == 'SUPERADMIN' %}{{ BRAND_NAME }}{% else %}{% firstof user.owned_restaurant.name user.restaurant.name BRAND_NAME %}{% endif %}</span>
     </a>
     <button data-open="more-sheet" class="avatar size-9" aria-label="Account and menu">{{ user|initials }}</button>
   </header>

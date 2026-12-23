@@ -109,6 +109,7 @@
   .btn-ghost { @apply text-stone-700 hover:bg-stone-100; }
   .btn-soft { @apply bg-brand-50 text-brand-700 hover:bg-brand-100; }
   .btn-danger { @apply bg-white text-red-600 ring-1 ring-red-200 ring-inset hover:bg-red-50; }
+  .btn-danger-solid { @apply bg-red-600 text-white shadow-sm hover:bg-red-700 disabled:bg-red-200 disabled:shadow-none; }
 
   /* ---------- Surfaces ---------- */
   .card { @apply bg-white rounded-2xl ring-1 ring-stone-900/5 shadow-soft; }

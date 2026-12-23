@@ -10,6 +10,7 @@ import razorpay
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Count, Max, Q, Sum
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -246,6 +247,36 @@ def edit_restaurant(request, pk):
     else:
         form = RestaurantForm(instance=restaurant)
     return render(request, "dashboard/edit_restaurant.html", {"form": form, "restaurant": restaurant})
+
+
+@login_required
+def delete_restaurant(request, pk):
+    """Platform admin only: permanently delete a restaurant, its data and its logins."""
+    restaurant = _superadmin_restaurant(request, pk)
+    if not restaurant:
+        return redirect("dashboard")
+    logins = User.objects.filter(Q(restaurant=restaurant) | Q(pk=restaurant.owner_id)).exclude(is_superuser=True).exclude(role="SUPERADMIN")
+    if request.method == "POST":
+        if (request.POST.get("confirm_name") or "").strip().casefold() != restaurant.name.strip().casefold():
+            messages.error(request, "The name didn't match, so nothing was deleted")
+            return redirect("delete_restaurant", pk=pk)
+        name = restaurant.name
+        with transaction.atomic():
+            user_ids = list(logins.values_list("pk", flat=True))
+            restaurant.delete()  # menu, add-ons, tables and orders go with it
+            User.objects.filter(pk__in=user_ids).delete()
+        messages.success(request, f"{name} was deleted")
+        return redirect("dashboard")
+    context = {
+        "restaurant": restaurant,
+        "logins": logins.order_by("role", "username"),
+        "counts": {
+            "orders": restaurant.orders.count(),
+            "dishes": MenuItem.objects.filter(category__restaurant=restaurant).count(),
+            "tables": restaurant.tables.count(),
+        },
+    }
+    return render(request, "dashboard/delete_restaurant.html", context)
 
 
 # ==========================================
@@ -507,6 +538,8 @@ def _cart_response(request, cart, message=None, fallback=None):
 def guest_menu(request, restaurant_slug, table_id):
     restaurant = get_object_or_404(Restaurant, slug=restaurant_slug)
     table = get_object_or_404(Table, unique_id=table_id, restaurant=restaurant)
+    if not restaurant.is_active:
+        return render(request, "guest/closed.html", {"restaurant": restaurant, "table": table})
 
     if request.session.get("table_id") != str(table_id):
         request.session["cart"] = {}
@@ -539,7 +572,7 @@ def guest_menu(request, restaurant_slug, table_id):
 def item_customize(request, item_id):
     if "table_id" not in request.session:
         raise Http404("Scan the table QR code to start an order")
-    item = get_object_or_404(MenuItem, pk=item_id, is_available=True)
+    item = get_object_or_404(MenuItem, pk=item_id, is_available=True, category__restaurant__is_active=True)
     if not item.addon_groups.exists():
         return add_to_cart(request, item_id)
     template = "guest/_customize_sheet.html" if request.GET.get("sheet") else "guest/customize_item.html"
@@ -549,7 +582,7 @@ def item_customize(request, item_id):
 def add_customized_to_cart(request, item_id):
     if request.method != "POST":
         return redirect("cart_detail")
-    item = get_object_or_404(MenuItem, pk=item_id, is_available=True)
+    item = get_object_or_404(MenuItem, pk=item_id, is_available=True, category__restaurant__is_active=True)
     cart = request.session.get("cart", {})
     selected, option_ids, extra = [], [], Decimal(0)
     for group in item.addon_groups.all():
@@ -578,7 +611,7 @@ def add_customized_to_cart(request, item_id):
 
 
 def add_to_cart(request, item_id):
-    item = get_object_or_404(MenuItem, pk=item_id, is_available=True)
+    item = get_object_or_404(MenuItem, pk=item_id, is_available=True, category__restaurant__is_active=True)
     cart = request.session.get("cart", {})
     key = f"i{item.pk}"
     if key in cart:
@@ -654,6 +687,8 @@ def cart_detail(request):
 @require_POST
 def place_order(request, table_id):
     table = get_object_or_404(Table, unique_id=table_id)
+    if not table.restaurant.is_active:
+        return render(request, "guest/closed.html", {"restaurant": table.restaurant, "table": table})
     cart = request.session.get("cart", {})
     if not cart:
         return redirect("guest_menu", restaurant_slug=table.restaurant.slug, table_id=table_id)
