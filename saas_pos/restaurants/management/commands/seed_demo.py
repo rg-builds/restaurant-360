@@ -15,7 +15,7 @@ from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 from accounts.models import User
 from restaurants.models import (
@@ -80,57 +80,183 @@ STAFF = [
 ]
 
 
-def _font(size):
-    for path in (
-        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-        "/Library/Fonts/Arial Bold.ttf",
-    ):
-        try:
-            return ImageFont.truetype(path, size)
-        except OSError:
-            continue
-    return ImageFont.load_default()
+# dish -> (style, main colour). Used to draw a simple top-down plate illustration.
+DISH_ART = {
+    "Paneer Tikka": ("chunks", "#F08A24"), "Hara Bhara Kebab": ("patties", "#4E8B2E"),
+    "Chicken 65": ("chunks", "#C8361B"), "Tandoori Chicken (Half)": ("leg", "#C2410C"),
+    "Dal Makhani": ("curry", "#6B3A1E"), "Paneer Butter Masala": ("curry", "#E0631F"),
+    "Butter Chicken": ("curry", "#D9531E"), "Hyderabadi Veg Biryani": ("rice", "#F2B53A"),
+    "Chicken Dum Biryani": ("rice", "#E59E2C"), "Butter Naan": ("bread", "#E9C48A"),
+    "Garlic Naan": ("bread", "#E2BB7C"), "Laccha Paratha": ("paratha", "#D9A45E"),
+    "Masala Chaas": ("drink", "#EEF0E2"), "Sweet Lassi": ("drink", "#FFF6E0"),
+    "Fresh Lime Soda": ("drink", "#D8F0B8"), "Masala Chai": ("chai", "#B07848"),
+    "Gulab Jamun (2 pcs)": ("balls", "#5A2612"), "Rasmalai": ("discs", "#F7E6C4"),
+    "Kulfi Falooda": ("falooda", "#F3B6C2"),
+}
 
 
-def make_tile(title, colour, size=(600, 450)):
-    """A simple branded placeholder photo; owners replace these with real photos."""
-    img = Image.new("RGB", size, colour)
-    draw = ImageDraw.Draw(img)
-    # soft diagonal bands for texture
-    w, h = size
-    for k in range(-h, w, 60):
-        draw.line([(k, 0), (k + h, h)], fill=_shade(colour, 0.08), width=24)
-    draw.ellipse([w * 0.18, h * 0.12, w * 0.82, h * 0.88], fill=_shade(colour, -0.10))
-    font = _font(44)
-    words, lines, line = title.split(), [], ""
-    for word in words:
-        trial = f"{line} {word}".strip()
-        if draw.textlength(trial, font=font) > w * 0.6 and line:
-            lines.append(line)
-            line = word
+def _hex(c):
+    c = c.lstrip("#")
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _mix(c, other, t):
+    a, b = _hex(c) if isinstance(c, str) else c, _hex(other) if isinstance(other, str) else other
+    return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+def make_dish(name, fallback_colour="#F08A24", size=600):
+    """Top-down 'food photo' illustration: tabletop, plate and a stylised dish. No text."""
+    from PIL import ImageFilter
+
+    rnd = random.Random(name)
+    style, col = DISH_ART.get(name, ("curry", fallback_colour))
+    S = size * 2  # supersample for smooth edges
+    bg_top, bg_bot = _hex("#F4E6D4"), _hex("#E6CBAE")
+    img = Image.new("RGB", (S, S), bg_top)
+    d = ImageDraw.Draw(img)
+    for y in range(S):  # tabletop gradient
+        d.line([(0, y), (S, y)], fill=_mix(bg_top, bg_bot, y / S))
+    for k in range(-S, S, 90):  # faint linen weave
+        d.line([(k, 0), (k + S, S)], fill=_mix(bg_top, bg_bot, 0.55), width=3)
+
+    cx, cy, R = S // 2, S // 2 + 10, int(S * 0.40)
+    shadow = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(shadow).ellipse([cx - R + 20, cy - R + 40, cx + R + 20, cy + R + 40], fill=110)
+    shadow = shadow.filter(ImageFilter.GaussianBlur(40))
+    img.paste(Image.new("RGB", (S, S), _mix(bg_bot, (60, 40, 25), 0.5)), (0, 0), shadow)
+    d = ImageDraw.Draw(img)
+
+    deep = style in ("curry", "balls", "discs", "chai", "falooda", "drink")
+    plate = (252, 250, 246)
+    d.ellipse([cx - R, cy - R, cx + R, cy + R], fill=plate)
+    d.ellipse([cx - R, cy - R, cx + R, cy + R], outline=(226, 220, 210), width=6)
+    inner = int(R * (0.78 if deep else 0.86))
+    d.ellipse([cx - inner, cy - inner, cx + inner, cy + inner], outline=(236, 231, 222), width=4)
+
+    def blob(x, y, r, fill, squash=1.0):
+        d.ellipse([x - r, y - r * squash, x + r, y + r * squash], fill=fill)
+
+    green = (74, 140, 52)
+    if style in ("curry", "balls", "discs", "falooda", "chai", "drink"):
+        rr = int(R * 0.70)
+        if style == "drink":
+            d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=(210, 225, 230), outline=(190, 205, 212), width=8)
+            rr2 = rr - 26
+            blob(cx, cy, rr2, _hex(col))
+            for _ in range(4):
+                x, y, w = cx + rnd.randint(-rr2 // 2, rr2 // 3), cy + rnd.randint(-rr2 // 2, rr2 // 3), rnd.randint(46, 64)
+                d.rounded_rectangle([x, y, x + w, y + w], radius=10, fill=(240, 250, 252), outline=(214, 232, 238), width=3)
+            if "Lime" in name:
+                blob(cx - rr2 // 3, cy - rr2 // 3, 56, (180, 214, 70)); blob(cx - rr2 // 3, cy - rr2 // 3, 40, (226, 240, 160))
+            if "Chaas" in name:
+                for _ in range(14):
+                    blob(cx + rnd.randint(-rr2 + 30, rr2 - 30), cy + rnd.randint(-rr2 + 30, rr2 - 30), 7, green)
+            d.line([(cx + rr2 // 2, cy - rr2 // 2), (cx + rr + 90, cy - rr - 90)], fill=(232, 67, 15), width=22)
         else:
-            line = trial
-    lines.append(line)
-    total_h = len(lines) * 54
-    y = (h - total_h) / 2
-    for ln in lines:
-        tw = draw.textlength(ln, font=font)
-        draw.text(((w - tw) / 2, y), ln, font=font, fill="white")
-        y += 54
+            d.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=(250, 246, 240), outline=(140, 120, 100), width=10)
+            rr2 = rr - 22
+            base = _hex(col) if style != "balls" else (232, 180, 110)
+            if style == "discs":
+                base = (250, 226, 170)
+            blob(cx, cy, rr2, base)
+            if style == "curry":
+                d.arc([cx - rr2 // 2, cy - rr2 // 2, cx + rr2 // 2, cy + rr2 // 2], 200, 520, fill=(255, 246, 228), width=18)
+                for _ in range(16):
+                    blob(cx + rnd.randint(-rr2 + 40, rr2 - 40), cy + rnd.randint(-rr2 + 40, rr2 - 40), rnd.randint(8, 13), green)
+                if "Paneer" in name:
+                    for _ in range(7):
+                        x, y = cx + rnd.randint(-rr2 // 2, rr2 // 2), cy + rnd.randint(-rr2 // 2, rr2 // 2)
+                        d.rounded_rectangle([x, y, x + 54, y + 54], radius=10, fill=(255, 246, 224))
+                if "Chicken" in name:
+                    for _ in range(7):
+                        blob(cx + rnd.randint(-rr2 // 2, rr2 // 2), cy + rnd.randint(-rr2 // 2, rr2 // 2), 34, _mix(col, (120, 40, 10), 0.35))
+            elif style == "balls":
+                for dx, dy in ((-80, -20), (80, 20)):
+                    blob(cx + dx, cy + dy, 92, _hex(col)); blob(cx + dx - 28, cy + dy - 30, 20, _mix(col, (255, 255, 255), 0.25))
+                for _ in range(10):
+                    blob(cx + rnd.randint(-160, 160), cy + rnd.randint(-160, 160), 7, (126, 160, 60))
+            elif style == "discs":
+                for dx, dy in ((-90, -40), (70, -60), (0, 90)):
+                    blob(cx + dx, cy + dy, 86, (255, 250, 238), 0.85)
+                for _ in range(26):
+                    blob(cx + rnd.randint(-rr2 + 30, rr2 - 30), cy + rnd.randint(-rr2 + 30, rr2 - 30), 6, (226, 120, 20))
+                for _ in range(12):
+                    blob(cx + rnd.randint(-rr2 + 40, rr2 - 40), cy + rnd.randint(-rr2 + 40, rr2 - 40), 9, (130, 170, 70))
+            elif style == "falooda":
+                blob(cx, cy, rr2, (250, 214, 222))
+                for _ in range(40):
+                    x, y = cx + rnd.randint(-rr2 + 30, rr2 - 30), cy + rnd.randint(-rr2 + 30, rr2 - 30)
+                    d.arc([x - 30, y - 18, x + 30, y + 18], rnd.randint(0, 180), rnd.randint(200, 360), fill=(255, 250, 240), width=5)
+                blob(cx + 30, cy - 20, 110, (246, 238, 214)); blob(cx + 30, cy - 20, 80, (240, 226, 190))
+                for _ in range(30):
+                    blob(cx + rnd.randint(-rr2 + 30, rr2 - 30), cy + rnd.randint(-rr2 + 30, rr2 - 30), 5, (40, 40, 40))
+            elif style == "chai":
+                blob(cx, cy, rr2, _hex(col)); blob(cx - 40, cy - 40, rr2 // 3, _mix(col, (255, 240, 220), 0.4))
+                d.arc([cx + rr - 20, cy - 60, cx + rr + 110, cy + 60], 270, 90, fill=(250, 246, 240), width=26)
+    elif style == "rice":
+        for _ in range(900):
+            r = rnd.randint(int(R * 0.05), int(R * 0.72))
+            import math
+            a = rnd.random() * 6.283
+            x, y = cx + int(r * math.cos(a)), cy + int(r * math.sin(a))
+            fill = rnd.choice([_hex(col), (255, 248, 230), (255, 252, 240), _mix(col, (200, 90, 10), 0.3)])
+            d.ellipse([x - 13, y - 5, x + 13, y + 5], fill=fill)
+        for _ in range(16):
+            blob(cx + rnd.randint(-R // 2, R // 2), cy + rnd.randint(-R // 2, R // 2), rnd.randint(9, 14), green)
+        for _ in range(6):
+            blob(cx + rnd.randint(-R // 2, R // 2), cy + rnd.randint(-R // 2, R // 2), 22, (120, 60, 30))
+    elif style in ("bread", "paratha"):
+        for i, (dx, dy, rot) in enumerate(((-60, -40, 0), (50, 30, 1))):
+            w, h = int(R * 0.62), int(R * 0.42)
+            layer = Image.new("RGBA", (w * 2 + 40, h * 2 + 40), (0, 0, 0, 0))
+            ld = ImageDraw.Draw(layer)
+            ld.ellipse([20, 20, 20 + w * 2, 20 + h * 2], fill=_hex(col) + (255,), outline=_mix(col, (120, 70, 20), 0.4) + (255,), width=6)
+            for _ in range(22):
+                x, y = rnd.randint(60, w * 2 - 40), rnd.randint(60, h * 2 - 40)
+                ld.ellipse([x - 14, y - 10, x + 14, y + 10], fill=_mix(col, (110, 60, 20), 0.55) + (255,))
+            if style == "paratha":
+                for k in range(4):
+                    ld.ellipse([20 + k * 30, 20 + k * 22, 20 + w * 2 - k * 30, 20 + h * 2 - k * 22], outline=_mix(col, (150, 90, 30), 0.4) + (255,), width=4)
+            if "Garlic" in name:
+                for _ in range(30):
+                    x, y = rnd.randint(60, w * 2 - 40), rnd.randint(60, h * 2 - 40)
+                    ld.ellipse([x - 6, y - 6, x + 6, y + 6], fill=green + (255,))
+            layer = layer.rotate(25 if rot else -15, expand=True, resample=Image.BICUBIC)
+            img.paste(layer, (cx + dx - layer.width // 2, cy + dy - layer.height // 2), layer)
+        d = ImageDraw.Draw(img)
+    else:  # chunks / patties / leg (dry starters)
+        for _ in range(5):  # onion rings
+            x, y, r = cx + rnd.randint(-R // 2, R // 2), cy + rnd.randint(-R // 2, R // 2), rnd.randint(40, 60)
+            d.ellipse([x - r, y - r, x + r, y + r], outline=(214, 120, 160), width=8)
+        pieces = 4 if style == "leg" else 7
+        for _ in range(pieces):
+            x, y = cx + rnd.randint(-R // 2, R // 2), cy + rnd.randint(-R // 2, R // 2)
+            c = _mix(col, (rnd.randint(90, 140), 30, 10), rnd.random() * 0.35)
+            if style == "patties":
+                blob(x, y, 70, c, 0.8); blob(x - 18, y - 16, 18, _mix(col, (255, 255, 255), 0.25))
+            elif style == "leg":
+                d.ellipse([x - 110, y - 64, x + 70, y + 64], fill=c); d.line([(x + 50, y), (x + 140, y + 30)], fill=(250, 240, 220), width=26)
+            else:
+                d.rounded_rectangle([x - 52, y - 46, x + 52, y + 46], radius=20, fill=c)
+            for _ in range(5):
+                blob(x + rnd.randint(-40, 40), y + rnd.randint(-30, 30), 9, (70, 30, 15))
+        blob(cx + R // 2, cy - R // 2 + 20, 64, (246, 224, 70)); blob(cx + R // 2, cy - R // 2 + 20, 46, (252, 244, 160))
+        for _ in range(14):
+            blob(cx + rnd.randint(-R + 60, R - 60), cy + rnd.randint(-R + 60, R - 60), 10, green)
+
+    img = img.resize((size, size), Image.LANCZOS)
     buf = BytesIO()
-    img.save(buf, format="JPEG", quality=85)
+    img.save(buf, format="JPEG", quality=86, optimize=True)
     return ContentFile(buf.getvalue())
 
 
-def _shade(hex_colour, amount):
-    hex_colour = hex_colour.lstrip("#")
-    r, g, b = (int(hex_colour[i:i + 2], 16) for i in (0, 2, 4))
-    if amount >= 0:
-        r, g, b = (int(c + (255 - c) * amount) for c in (r, g, b))
-    else:
-        r, g, b = (int(c * (1 + amount)) for c in (r, g, b))
-    return (r, g, b)
+def make_tile(title, colour, size=(600, 450)):
+    """Category cover: simple colour field (categories show as chips in the new UI)."""
+    img = Image.new("RGB", size, colour)
+    buf = BytesIO()
+    img.save(buf, format="JPEG", quality=80)
+    return ContentFile(buf.getvalue())
 
 
 class Command(BaseCommand):
@@ -206,7 +332,7 @@ class Command(BaseCommand):
                     is_veg=veg, preparation_time=prep,
                 )
                 slug = "".join(c for c in name.lower() if c.isalnum() or c == " ").replace(" ", "_")
-                item.image.save(f"{slug}.jpg", make_tile(name, colour), save=True)
+                item.image.save(f"{slug}.jpg", make_dish(name, colour), save=True)
                 item.addon_groups.set([groups[k] for k in addon_keys])
                 items.append(item)
 

@@ -1,0 +1,20 @@
+{% with current=request.resolver_match.url_name %}
+<div class="mb-5 flex items-center gap-3">
+  <a href="{% url 'dashboard' %}" class="btn btn-outline btn-icon" aria-label="All restaurants">{% icon 'arrow-left' %}</a>
+  {% if restaurant.logo %}<img src="{{ restaurant.logo.url }}" class="size-11 rounded-xl object-cover" alt="" />{% else %}<span class="grid size-11 place-items-center rounded-xl bg-white text-lg font-extrabold text-brand-700 ring-1 ring-stone-200">{{ restaurant.name|first }}</span>{% endif %}
+  <div class="min-w-0 flex-1">
+    <h1 class="truncate text-xl font-extrabold tracking-tight sm:text-2xl">{{ restaurant.name }}</h1>
+    <p class="truncate text-sm text-stone-500">{{ restaurant.address|default:"No address yet" }}</p>
+  </div>
+  <a href="{% url 'edit_restaurant' restaurant.pk %}" class="btn btn-outline">{% icon 'pencil' 'size-4' %}<span class="hidden sm:inline">Edit</span></a>
+</div>
+<nav class="scrollbar-none -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="Restaurant reports">
+  <a href="{% url 'super_restaurant_detail' restaurant.pk %}" class="chip {% if current == 'super_restaurant_detail' %}active{% endif %}">Overview</a>
+  <a href="{% url 'super_revenue_report' restaurant.pk %}" class="chip {% if current == 'super_revenue_report' %}active{% endif %}">{% icon 'indian-rupee' 'size-4' %}Revenue</a>
+  <a href="{% url 'super_orders_report' restaurant.pk %}" class="chip {% if current == 'super_orders_report' %}active{% endif %}">{% icon 'receipt' 'size-4' %}Orders</a>
+  <a href="{% url 'super_menu_report' restaurant.pk %}" class="chip {% if current == 'super_menu_report' %}active{% endif %}">{% icon 'utensils' 'size-4' %}Menu</a>
+  <a href="{% url 'super_tables_report' restaurant.pk %}" class="chip {% if current == 'super_tables_report' %}active{% endif %}">{% icon 'qr-code' 'size-4' %}Tables</a>
+  <a href="{% url 'super_staff_report' restaurant.pk %}" class="chip {% if current == 'super_staff_report' %}active{% endif %}">{% icon 'users' 'size-4' %}Staff</a>
+  <a href="{% url 'super_security_report' restaurant.pk %}" class="chip {% if current == 'super_security_report' %}active{% endif %}">{% icon 'shield' 'size-4' %}Access</a>
+</nav>
+{% endwith %}

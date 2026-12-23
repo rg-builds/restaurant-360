@@ -1,0 +1,24 @@
+{% with current=request.resolver_match.url_name role=user.role %}
+{% if role == 'SUPERADMIN' %}
+  <p class="eyebrow px-3 pt-1 pb-2">Platform</p>
+  <a href="{% url 'dashboard' %}" class="nav-link {% if current == 'dashboard' or 'super_' in current or current == 'edit_restaurant' %}active{% endif %}">{% icon 'building-2' %} Restaurants</a>
+  <a href="{% url 'add_restaurant' %}" class="nav-link {% if current == 'add_restaurant' %}active{% endif %}">{% icon 'plus' %} Onboard a restaurant</a>
+  <a href="/admin/" class="nav-link">{% icon 'shield' %} Django admin</a>
+{% elif role == 'WAITER' %}
+  <p class="eyebrow px-3 pt-1 pb-2">Service</p>
+  <a href="{% url 'waiter_dashboard' %}" class="nav-link {% if current == 'waiter_dashboard' or current == 'generate_bill' %}active{% endif %}">{% icon 'concierge-bell' %} Floor & billing</a>
+{% elif role == 'KITCHEN' %}
+  <a href="{% url 'kitchen_dashboard' %}" class="nav-link active">{% icon 'chef-hat' %} Kitchen display</a>
+{% else %}
+  <p class="eyebrow px-3 pt-1 pb-2">Run</p>
+  <a href="{% url 'dashboard' %}" class="nav-link {% if current == 'dashboard' %}active{% endif %}">{% icon 'layout-dashboard' %} Overview</a>
+  <a href="{% url 'kitchen_dashboard' %}" class="nav-link">{% icon 'chef-hat' %} Kitchen display {% icon 'external-link' 'size-3.5 ml-auto text-stone-400' %}</a>
+  <a href="{% url 'waiter_dashboard' %}" class="nav-link {% if current == 'waiter_dashboard' or current == 'generate_bill' %}active{% endif %}">{% icon 'concierge-bell' %} Floor & billing</a>
+  <p class="eyebrow px-3 pt-5 pb-2">Set up</p>
+  <a href="{% url 'manage_menu' %}" class="nav-link {% if current == 'manage_menu' or current == 'add_menu_item' or current == 'edit_menu_item' %}active{% endif %}">{% icon 'utensils' %} Menu</a>
+  <a href="{% url 'manage_addons' %}" class="nav-link {% if current == 'manage_addons' %}active{% endif %}">{% icon 'layers' %} Customizations</a>
+  <a href="{% url 'manage_tables' %}" class="nav-link {% if current == 'manage_tables' %}active{% endif %}">{% icon 'qr-code' %} Tables & QR</a>
+  <a href="{% url 'manage_staff' %}" class="nav-link {% if current == 'manage_staff' or current == 'add_staff' %}active{% endif %}">{% icon 'users' %} Staff</a>
+  <a href="{% url 'restaurant_settings' %}" class="nav-link {% if current == 'restaurant_settings' %}active{% endif %}">{% icon 'settings' %} Settings</a>
+{% endif %}
+{% endwith %}

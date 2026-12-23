@@ -1,253 +1,118 @@
-{% extends 'base.html' %} {% block content %}
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-<div
-  class="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4"
->
-  <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
-    <div class="bg-blue-600 p-6 text-center text-white relative">
-      <h1 class="text-2xl font-bold tracking-wider">TOTAL PAYABLE</h1>
-      <div class="text-4xl font-extrabold mt-2">₹{{ order.total_amount|floatformat:2 }}</div>
-      <p class="text-sm opacity-80 mt-1">
-        Order #{{ order.order_id|slice:":8" }}
-      </p>
-      <a
-        href="{% url 'waiter_dashboard' %}"
-        class="absolute top-4 right-4 text-white hover:text-gray-200"
-        ><i class="fas fa-times text-xl"></i
-      ></a>
-    </div>
-
-    <div class="p-6 bg-white flex flex-col items-center border-b">
-      {% if order.restaurant.upi_id %}
-      <p class="text-sm font-bold text-gray-500 mb-3 uppercase tracking-wide">
-        Scan & Pay ₹{{ order.total_amount|floatformat:2 }}
-      </p>
-
-      <div
-        class="p-2 border-2 border-dashed border-blue-300 rounded-xl relative group"
-      >
-        <img
-          src="{% url 'upi_qr' order.order_id %}"
-          alt="Dynamic Payment QR"
-          class="w-48 h-48 object-contain"
-        />
-
-        <div
-          class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition bg-white bg-opacity-80"
-        >
-          <span class="text-xs font-bold text-blue-600">Amount Linked</span>
-        </div>
-      </div>
-
-      <p class="text-xs text-gray-400 mt-2">{{ order.restaurant.upi_id }}</p>
-
-      <button
-        onclick="confirmManualPayment('QR_SCAN')"
-        class="mt-4 w-full bg-blue-600 text-white font-bold py-3 rounded-xl shadow-lg hover:bg-blue-700 transition"
-      >
-        Payment Received via QR
-      </button>
-
-      {% elif order.restaurant.payment_qr %}
-      <p class="text-sm font-bold text-gray-500 mb-3 uppercase tracking-wide">
-        Scan QR Code
-      </p>
-      <div class="p-2 border-2 border-dashed border-gray-300 rounded-xl">
-        <img
-          src="{{ order.restaurant.payment_qr.url }}"
-          alt="Static QR"
-          class="w-48 h-48 object-contain"
-        />
-      </div>
-      <p class="text-xs text-red-400 mt-2">Note: Enter amount manually</p>
-      <button
-        onclick="confirmManualPayment('QR_SCAN')"
-        class="mt-4 w-full bg-blue-600 text-white font-bold py-3 rounded-xl shadow-lg hover:bg-blue-700 transition"
-      >
-        Payment Received via QR
-      </button>
-
-      {% else %}
-      <div class="text-center text-gray-400 py-4">
-        <i class="fas fa-qrcode text-4xl mb-2"></i>
-        <p class="text-sm">No UPI ID or QR Setup</p>
-      </div>
-      {% endif %}
-    </div>
-
-    <div class="p-6 bg-gray-50 border-b">
-      <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
-        Order Details
-      </h3>
-
-      <div class="space-y-3">
-        {% for item in order.items.all %}
-        <div
-          class="flex justify-between items-start text-sm text-gray-700 border-b border-dashed border-gray-200 pb-2"
-        >
-          <div>
-            <span class="font-bold text-gray-900">{{ item.quantity }} x</span>
-            <span class="font-medium">{{ item.food_item.name }}</span>
-
-            <div class="text-xs text-gray-400 mt-0.5">
-              (@ ₹{{ item.price }})
-            </div>
-
-            {% if item.customizations %}
-            <div class="flex flex-wrap gap-1 mt-1">
-              {% for addon in item.customizations %}
-              <span
-                class="text-[10px] bg-white border border-gray-200 px-1 rounded text-gray-500"
-                >{{ addon }}</span
-              >
-              {% endfor %}
-            </div>
-            {% endif %}
-          </div>
-
-          <span class="font-bold text-gray-900">
-            ₹{% widthratio item.price 1 item.quantity %}
-          </span>
-        </div>
-        {% endfor %}
-      </div>
-
-      <div class="pt-4 space-y-2">
-        <div class="flex justify-between text-gray-600 text-sm">
-          <span>Item Total</span>
-          <span>₹{{ subtotal }}</span>
-        </div>
-        <div class="flex justify-between text-gray-600 text-sm">
-          <span>GST (5%)</span>
-          <span>₹{{ tax_amount }}</span>
-        </div>
-
-        <div class="border-t border-gray-300 my-2"></div>
-
-        <div class="flex justify-between text-xl font-extrabold text-gray-900">
-          <span>Grand Total</span>
-          <span>₹{{ order.total_amount|floatformat:2 }}</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="p-6 bg-gray-50 space-y-3">
-      {% if order.restaurant.razorpay_key_id %}
-      <button
-        onclick="payWithRazorpay()"
-        class="w-full flex items-center justify-between p-4 bg-white border border-purple-200 rounded-xl shadow-sm hover:bg-purple-50 transition"
-      >
-        <div class="flex items-center">
-          <div class="bg-purple-100 p-2 rounded-full mr-3 text-purple-600">
-            <i class="fas fa-credit-card"></i>
-          </div>
-          <div class="text-left">
-            <span class="block font-bold text-gray-800">Pay via Gateway</span>
-            <span class="text-xs text-gray-500">Cards / Netbanking</span>
-          </div>
-        </div>
-        <i class="fas fa-chevron-right text-gray-300"></i>
-      </button>
-      {% endif %}
-
-      <form
-        action="{% url 'complete_payment' order.order_id %}"
-        method="POST"
-        id="cashForm"
-      >
-        {% csrf_token %}
-        <input type="hidden" name="payment_method" value="CASH" id="paymentMethodInput" />
-        <button
-          type="button"
-          onclick="confirmManualPayment('CASH')"
-          class="w-full flex items-center justify-between p-4 bg-white border border-green-200 rounded-xl shadow-sm hover:bg-green-50 transition"
-        >
-          <div class="flex items-center">
-            <div class="bg-green-100 p-2 rounded-full mr-3 text-green-600">
-              <i class="fas fa-money-bill-wave"></i>
-            </div>
-            <span class="font-bold text-gray-700">Cash Payment</span>
-          </div>
-          <i class="fas fa-check text-green-600"></i>
-        </button>
-      </form>
-    </div>
+{% extends 'base.html' %}
+{% block title %}Bill · Table {{ order.table.table_number }}{% endblock %}
+{% block content %}
+<div class="no-print mb-5 flex items-center gap-3">
+  <a href="{% url 'waiter_dashboard' %}" class="btn btn-outline btn-icon" aria-label="Back to floor">{% icon 'arrow-left' %}</a>
+  <div class="min-w-0 flex-1">
+    <h1 class="text-xl font-extrabold tracking-tight sm:text-2xl">Table {{ order.table.table_number }}</h1>
+    <p class="flex items-center gap-2 text-sm text-stone-500">#{{ order.order_id }} {% status_badge order.status %}</p>
   </div>
+  <button onclick="window.print()" class="btn btn-outline">{% icon 'printer' 'size-[18px]' %}<span class="hidden sm:inline">Print bill</span></button>
 </div>
 
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+  {# ---------- Bill ---------- #}
+  <section class="card lg:col-span-3 print:shadow-none print:ring-0">
+    <div class="border-b border-dashed border-stone-200 p-5 text-center">
+      <p class="text-lg font-extrabold">{{ order.restaurant.name }}</p>
+      {% if order.restaurant.address %}<p class="text-xs text-stone-500">{{ order.restaurant.address }}</p>{% endif %}
+      <p class="mt-1 text-xs text-stone-500">Table {{ order.table.table_number }} · {{ order.created_at|date:"d M Y, h:i A" }} · #{{ order.order_id }}</p>
+    </div>
+    <ul class="divide-y divide-stone-100 px-5">
+      {% for item in items %}
+        <li class="flex items-start gap-3 py-3">
+          {% food_mark item.food_item.is_veg 'size-3.5 mt-1' %}
+          <div class="min-w-0 flex-1">
+            <p class="font-semibold">{{ item.food_item.name }}</p>
+            {% if item.customizations %}<p class="text-xs text-stone-500">{{ item.customizations|join:", " }}</p>{% endif %}
+            <p class="text-xs text-stone-400 tabular-nums">{{ item.quantity }} × {{ item.price|inr2 }}</p>
+          </div>
+          <span class="font-semibold tabular-nums">{{ item.price|mul:item.quantity|inr2 }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+    <dl class="space-y-1.5 border-t border-dashed border-stone-200 p-5 text-sm">
+      <div class="flex justify-between text-stone-600"><dt>Item total</dt><dd class="tabular-nums">{{ subtotal|inr2 }}</dd></div>
+      <div class="flex justify-between text-stone-600"><dt>GST (5%)</dt><dd class="tabular-nums">{{ tax_amount|inr2 }}</dd></div>
+      <div class="flex justify-between pt-2 text-lg font-extrabold"><dt>Total</dt><dd class="tabular-nums">{{ order.total_amount|inr2 }}</dd></div>
+    </dl>
+    {% if order.kitchen_note %}<p class="no-print mx-5 mb-5 flex gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">{% icon 'sticky-note' 'size-4 mt-0.5 shrink-0' %}<span class="whitespace-pre-line">{{ order.kitchen_note }}</span></p>{% endif %}
+    <p class="hidden pb-4 text-center text-xs text-stone-500 print:block">Thank you for dining with us!</p>
+  </section>
+
+  {# ---------- Payment ---------- #}
+  <section class="no-print lg:col-span-2">
+    <div class="card overflow-hidden lg:sticky lg:top-8">
+      <div class="bg-stone-900 px-5 py-5 text-white">
+        <p class="text-xs font-semibold uppercase tracking-wider text-stone-400">Amount to collect</p>
+        <p class="text-4xl font-extrabold tracking-tight tabular-nums">{{ order.total_amount|inr2 }}</p>
+      </div>
+
+      {% if order.payment_status %}
+        <div class="empty"><div class="empty-icon !bg-emerald-50 !text-emerald-600">{% icon 'circle-check' 'size-7' %}</div><p class="font-bold text-stone-800">Already paid</p><a href="{% url 'order_success' order.order_id %}" class="btn btn-outline btn-sm mt-3">View receipt</a></div>
+      {% else %}
+      <div class="space-y-4 p-5">
+        {% if order.restaurant.upi_id or order.restaurant.payment_qr %}
+        <form action="{% url 'complete_payment' order.order_id %}" method="post" class="rounded-2xl bg-paper p-4" data-once>
+          {% csrf_token %}
+          <input type="hidden" name="payment_method" value="QR_SCAN" />
+          <div class="flex items-center gap-2 text-sm font-bold">{% icon 'scan-qr-code' 'size-[18px] text-brand-600' %} UPI: guest scans to pay</div>
+          <div class="mx-auto mt-3 w-fit rounded-2xl bg-white p-3 ring-1 ring-stone-200">
+            {% if order.restaurant.upi_id %}
+              <img src="{% url 'upi_qr' order.order_id %}" alt="UPI QR for {{ order.total_amount|inr2 }}" class="size-48" />
+            {% else %}
+              <img src="{{ order.restaurant.payment_qr.url }}" alt="Payment QR" class="size-48 object-contain" />
+            {% endif %}
+          </div>
+          <p class="mt-2 text-center text-xs text-stone-500">{% if order.restaurant.upi_id %}Amount is pre-filled · {{ order.restaurant.upi_id }}{% else %}Static QR: guest enters {{ order.total_amount|inr2 }}{% endif %}</p>
+          <label class="label mt-4" for="txn">UPI reference (optional)</label>
+          <input id="txn" name="txn_id" class="input" placeholder="12-digit UTR from the guest's app" inputmode="numeric" />
+          <button class="btn btn-primary btn-block btn-lg mt-3" data-confirm="Confirm you received {{ order.total_amount|inr2 }} by UPI?">{% icon 'circle-check' %} Received by UPI</button>
+        </form>
+        {% else %}
+          <a href="{% url 'restaurant_settings' %}" class="flex items-center gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">{% icon 'circle-alert' 'size-5 shrink-0' %}<span>Add your UPI ID in Settings to show a payment QR with the amount filled in.</span></a>
+        {% endif %}
+
+        <form action="{% url 'complete_payment' order.order_id %}" method="post" data-once>
+          {% csrf_token %}
+          <input type="hidden" name="payment_method" value="CASH" />
+          <button class="btn btn-outline btn-block btn-lg" data-confirm="Confirm cash received: {{ order.total_amount|inr2 }}?">{% icon 'banknote' 'size-5 text-emerald-600' %} Cash received</button>
+        </form>
+
+        {% if order.restaurant.razorpay_key_id %}
+          <button type="button" onclick="payWithRazorpay()" class="btn btn-outline btn-block btn-lg">{% icon 'credit-card' 'size-5 text-violet-600' %} Card / netbanking</button>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if order.restaurant.razorpay_key_id and not order.payment_status %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
-  // --- STATIC QR / CASH LOGIC ---
-  function confirmManualPayment(type) {
-    let msg =
-      type === "QR_SCAN"
-        ? "Confirm customer paid via QR?"
-        : "Confirm cash received?";
-    Swal.fire({
-      title: "Verify Payment",
-      text: msg,
-      icon: "question",
-      showCancelButton: true,
-      confirmButtonText: "Yes, Confirm",
-    }).then((result) => {
-      if (result.isConfirmed) {
-        document.getElementById("paymentMethodInput").value = type;
-        document.getElementById("cashForm").submit();
-      }
-    });
-  }
-
-  // --- RAZORPAY LOGIC ---
   function payWithRazorpay() {
-    Swal.fire({ title: "Connecting...", didOpen: () => Swal.showLoading() });
-
-    fetch("{% url 'start_payment' order.order_id %}")
-      .then((res) => res.json())
+    fetch("{% url 'start_payment' order.order_id %}", { credentials: "same-origin" })
+      .then((r) => r.json())
       .then((data) => {
-        Swal.close();
-        if (data.status === "error") {
-          Swal.fire("Error", data.message, "error");
-          return;
-        }
-
-        var options = {
-          key: data.key_id,
-          amount: data.amount,
-          currency: "INR",
-          name: "{{ order.restaurant.name }}",
-          description: "Order #{{ order.order_id|slice:':8' }}",
-          order_id: data.razorpay_order_id,
-          handler: function (response) {
-            verifyRazorpay(response, data.order_id);
-          },
-          theme: { color: "#2563eb" },
-        };
-        var rzp1 = new Razorpay(options);
-        rzp1.open();
+        if (data.status === "error") return toast(data.message, { tone: "error" });
+        new Razorpay({
+          key: data.key_id, amount: data.amount, currency: "INR",
+          name: "{{ order.restaurant.name|escapejs }}", description: "Order #{{ order.order_id }}",
+          order_id: data.razorpay_order_id, theme: { color: "#e8430f" },
+          handler: (resp) => fetch("{% url 'verify_payment' %}", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...resp, custom_order_id: data.order_id }),
+          }).then((r) => r.json()).then((v) => {
+            if (v.status === "success") location.href = v.redirect;
+            else toast("Payment verification failed", { tone: "error" });
+          }),
+        }).open();
       })
-      .catch((err) => Swal.fire("Error", "Gateway Error", "error"));
-  }
-
-  function verifyRazorpay(response, orderId) {
-    fetch("{% url 'verify_payment' %}", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        razorpay_order_id: response.razorpay_order_id,
-        razorpay_payment_id: response.razorpay_payment_id,
-        razorpay_signature: response.razorpay_signature,
-        custom_order_id: orderId,
-      }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.status === "success") {
-          window.location.href = "{% url 'waiter_dashboard' %}";
-        } else {
-          Swal.fire("Failed", "Payment Verification Failed", "error");
-        }
-      });
+      .catch(() => toast("Payment gateway unavailable", { tone: "error" }));
   }
 </script>
+{% endif %}
 {% endblock %}

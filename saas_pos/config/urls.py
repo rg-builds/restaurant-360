@@ -24,17 +24,18 @@ from django.views.generic import RedirectView # <-- Ye Import karein
 
 # --- YE LINE MISSING THI (Isko add karein) ---
 from accounts import views as account_views
+from restaurants import views as restaurant_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
 
     # --- YE LINE ADD KAREIN (Root URL Redirect) ---
     # Agar koi khali domain khole, to use 'login' par bhej do
-    path('', RedirectView.as_view(pattern_name='login', permanent=False)), 
+    path('', restaurant_views.landing, name='landing'),
     # ----------------------------------------------
 
      # Custom Login Route
-    path('login/', auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
+    path('login/', auth_views.LoginView.as_view(template_name='registration/login.html', redirect_authenticated_user=True), name='login'),
     
     # Logout Route (Simply logs out and redirects to LOGOUT_REDIRECT_URL in settings)
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),

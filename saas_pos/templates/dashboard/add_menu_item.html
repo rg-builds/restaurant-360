@@ -1,98 +1,70 @@
 {% extends 'base.html' %}
-
+{% block title %}{% if is_edit %}Edit {{ item_name }}{% else %}Add dish{% endif %}{% endblock %}
 {% block content %}
-  <div class="max-w-2xl mx-auto bg-white p-8 rounded-lg shadow">
-    <div class="flex justify-between items-center mb-6">
-      <h2 class="text-2xl font-bold text-gray-800">
-        {% if is_edit %}
-          Edit Item: <span class="text-orange-600">{{ item_name }}</span>
-        {% else %}
-          Add New Menu Item
-        {% endif %}
-      </h2>
-
-      <a href="{% url 'manage_menu' %}" class="text-gray-500 hover:text-gray-700"><i class="fas fa-times"></i> Cancel</a>
-    </div>
-
-    <form method="post" enctype="multipart/form-data" class="space-y-4">
-      {% csrf_token %}
-
-      {% if form.errors %}
-        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4">
-          <strong>Error:</strong> Please correct the errors below.
-          {{ form.errors }}
-        </div>
-      {% endif %}
-
-      <div>
-        <label class="block text-gray-700 font-bold mb-2">Category</label>
-        {{ form.category }}
-        <p class="text-xs text-gray-500 mt-1">Select category (e.g. Starters, Main Course)</p>
-      </div>
-
-      <div>
-        <label class="block text-gray-700 font-bold mb-2">Item Name</label>
-        {{ form.name }}
-      </div>
-
-      <div>
-        <label class="block text-gray-700 font-bold mb-2">Description</label>
-        {{ form.description }}
-      </div>
-
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-gray-700 font-bold mb-2">Price (₹)</label>
-          {{ form.price }}
-        </div>
-
-        <div>
-          <label class="block text-gray-700 font-bold mb-2">Prep Time (mins)</label>
-          {{ form.preparation_time }}
-        </div>
-      </div>
-
-      <div>
-        <label class="block text-gray-700 font-bold mb-2">Food Image</label>
-        {{ form.image }}
-        {% if is_edit and form.instance.image %}
-          <p class="text-xs text-green-600 mt-1">Current Image Exists. Upload new to change.</p>
-        {% endif %}
-      </div>
-
-      <div class="flex space-x-8 pt-2 bg-gray-50 p-4 rounded border border-gray-200">
-        <div class="flex items-center">
-          {{ form.is_veg }}
-          <label class="ml-2 text-gray-700 font-semibold cursor-pointer">Vegetarian?</label>
-        </div>
-        <div class="flex items-center">
-          {{ form.is_available }}
-          <label class="ml-2 text-gray-700 font-semibold cursor-pointer">Available (In Stock)?</label>
-        </div>
-      </div>
-
-      <div class="border-t pt-4 mt-4">
-        <label class="block text-gray-700 font-bold mb-2">Link Add-ons (Optional)</label>
-        <div class="bg-gray-50 p-4 rounded border max-h-40 overflow-y-auto">
-          {% for checkbox in form.addon_groups %}
-            <div class="flex items-center mb-2">
-              {{ checkbox.tag }}
-              <label for="{{ checkbox.id_for_label }}" class="ml-2 text-sm text-gray-700 cursor-pointer">{{ checkbox.choice_label }}</label>
-            </div>
-          {% empty %}
-            <p class="text-sm text-gray-400">No add-ons created yet. Go to 'Manage Add-ons' first.</p>
-          {% endfor %}
-        </div>
-        <p class="text-xs text-gray-500 mt-1">Select groups like 'Size' or 'Toppings' to attach to this item.</p>
-      </div>
-
-      <button type="submit" class="w-full bg-orange-600 text-white py-3 rounded-lg font-bold hover:bg-orange-700 shadow mt-6 transition">
-        {% if is_edit %}
-          <i class="fas fa-save mr-2"></i> Update Item
-        {% else %}
-          <i class="fas fa-plus mr-2"></i> Save Menu Item
-        {% endif %}
-      </button>
-    </form>
+<div class="mb-5 flex items-center gap-3">
+  <a href="{% url 'manage_menu' %}" class="btn btn-outline btn-icon" aria-label="Back to menu">{% icon 'arrow-left' %}</a>
+  <div>
+    <h1 class="text-xl font-extrabold tracking-tight sm:text-2xl">{% if is_edit %}Edit dish{% else %}Add a dish{% endif %}</h1>
+    <p class="text-sm text-stone-500">{% if is_edit %}{{ item_name }}{% else %}Guests see this on their phone{% endif %}</p>
   </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+  {% csrf_token %}
+  <div class="space-y-6 lg:col-span-2">
+    {% if form.non_field_errors %}<div class="rounded-xl bg-red-50 p-3 text-sm text-red-700 ring-1 ring-red-200">{{ form.non_field_errors.0 }}</div>{% endif %}
+    <section class="card card-pad space-y-4">
+      <h2 class="card-title">Basics</h2>
+      {% include 'partials/field.html' with field=form.name %}
+      {% include 'partials/field.html' with field=form.description %}
+      <div class="grid grid-cols-2 gap-4">
+        {% include 'partials/field.html' with field=form.price %}
+        {% include 'partials/field.html' with field=form.preparation_time hint="Used to flag late tickets" %}
+      </div>
+      {% include 'partials/field.html' with field=form.category %}
+    </section>
+
+    <section class="card card-pad">
+      <h2 class="card-title">Customizations</h2>
+      <p class="mb-3 text-sm text-stone-500">Let guests pick a size, spice level or extras. <a href="{% url 'manage_addons' %}" class="font-semibold text-brand-700">Manage groups</a></p>
+      <div class="flex flex-wrap gap-2">
+        {% for cb in form.addon_groups %}
+          <label class="chip has-[:checked]:!bg-stone-900 has-[:checked]:!text-white has-[:checked]:!ring-stone-900">{{ cb.tag }}<span>{{ cb.choice_label }}</span></label>
+        {% empty %}
+          <p class="text-sm text-stone-400">No customization groups yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <div class="space-y-6">
+    <section class="card card-pad">
+      <h2 class="card-title mb-3">Photo</h2>
+      <div class="mb-3 aspect-[4/3] overflow-hidden rounded-xl bg-stone-100">
+        <img id="item-preview" src="{% if is_edit and item.image %}{{ item.image.url }}{% endif %}" alt="" class="size-full object-cover" {% if not is_edit or not item.image %}hidden{% endif %} />
+      </div>
+      {{ form.image }}
+      {% if form.image.errors %}<p class="field-error">{{ form.image.errors.0 }}</p>{% else %}<p class="help">Square photos look best. Good light sells.</p>{% endif %}
+    </section>
+    <section class="card card-pad space-y-3">
+      <h2 class="card-title">Type & availability</h2>
+      <div class="seg w-full">
+        <label class="flex-1 justify-center has-[:checked]:bg-white has-[:checked]:text-stone-900 has-[:checked]:shadow-sm"><input type="radio" name="is_veg" value="on" class="sr-only" {% if form.is_veg.value %}checked{% endif %} />{% food_mark True 'size-3.5' %}Veg</label>
+        <label class="flex-1 justify-center has-[:checked]:bg-white has-[:checked]:text-stone-900 has-[:checked]:shadow-sm"><input type="radio" name="is_veg" value="" class="sr-only" {% if not form.is_veg.value %}checked{% endif %} />{% food_mark False 'size-3.5' %}Non-veg</label>
+      </div>
+      {% include 'partials/field.html' with field=form.is_available hint="Turn off when it runs out" %}
+    </section>
+    <div class="flex flex-col gap-2">
+      <button type="submit" class="btn btn-primary btn-lg btn-block">{% icon 'check' 'size-[18px]' %}{% if is_edit %}Save changes{% else %}Add to menu{% endif %}</button>
+      {% if not is_edit %}<button type="submit" name="save_add" value="1" class="btn btn-outline btn-block">Save & add another</button>{% endif %}
+    </div>
+  </div>
+</form>
+
+{% if is_edit %}
+<form method="post" action="{% url 'delete_menu_item' item.pk %}" class="mt-8 border-t border-stone-200 pt-6">
+  {% csrf_token %}
+  <button class="btn btn-danger" data-confirm="Delete {{ item_name }} from the menu?">{% icon 'trash-2' 'size-[18px]' %}Delete dish</button>
+</form>
+{% endif %}
 {% endblock %}

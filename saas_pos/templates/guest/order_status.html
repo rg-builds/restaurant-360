@@ -1,88 +1,86 @@
-{% extends 'base.html' %} {% block content %}
-<div class="min-h-screen bg-gray-50 pb-32">
-  <div class="bg-white p-8 text-center rounded-b-3xl shadow-sm">
-    <div
-      class="w-20 h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce"
-    >
-      <i class="fas fa-check-circle text-4xl"></i>
+{% extends 'guest/_layout.html' %}
+{% block title %}Order #{{ order.order_id }} · {{ order.restaurant.name }}{% endblock %}
+{% block guest %}
+<div id="status" data-live="8" class="pb-40">
+  <header class="relative overflow-hidden bg-stone-900 px-5 pb-8 pt-7 text-center text-white">
+    <div class="pointer-events-none absolute -top-20 left-1/2 size-64 -translate-x-1/2 rounded-full bg-brand-600/35 blur-3xl"></div>
+    <div class="relative">
+      {% if order.payment_status %}
+        <span class="mx-auto grid size-16 place-items-center rounded-full bg-emerald-500 text-white animate-pop">{% icon 'circle-check' 'size-8' %}</span>
+        <h1 class="mt-4 font-display text-[26px] font-bold">Paid. Thank you!</h1>
+        <p class="mt-1 text-sm text-stone-400">We hope to see you again at {{ order.restaurant.name }}.</p>
+      {% elif step == 3 %}
+        <span class="mx-auto grid size-16 place-items-center rounded-full bg-white text-stone-900 animate-pop">{% icon 'utensils' 'size-8' %}</span>
+        <h1 class="mt-4 font-display text-[26px] font-bold">Enjoy your meal</h1>
+        <p class="mt-1 text-sm text-stone-400">Want anything else? Order more any time.</p>
+      {% elif step == 2 %}
+        <span class="mx-auto grid size-16 place-items-center rounded-full bg-emerald-500 text-white animate-pop">{% icon 'hand-platter' 'size-8' %}</span>
+        <h1 class="mt-4 font-display text-[26px] font-bold">Ready! Coming to your table</h1>
+        <p class="mt-1 text-sm text-stone-400">Your server is bringing it over.</p>
+      {% elif step == 1 %}
+        <span class="mx-auto grid size-16 place-items-center rounded-full bg-amber-400 text-stone-900 animate-pulse-ring">{% icon 'flame' 'size-8' %}</span>
+        <h1 class="mt-4 font-display text-[26px] font-bold">It's on the stove</h1>
+        <p class="mt-1 text-sm text-stone-400">The kitchen is cooking your order.</p>
+      {% else %}
+        <span class="mx-auto grid size-16 place-items-center rounded-full bg-brand-600 text-white {% if just_placed %}animate-pop{% endif %}">{% icon 'circle-check' 'size-8' %}</span>
+        <h1 class="mt-4 font-display text-[26px] font-bold">{% if just_placed %}Order sent to the kitchen!{% else %}Order received{% endif %}</h1>
+        <p class="mt-1 text-sm text-stone-400">The chef will pick it up in a moment.</p>
+      {% endif %}
+      <p class="mt-3 text-xs text-stone-500">Table {{ order.table.table_number }} · #{{ order.order_id }}</p>
     </div>
-    <h1 class="text-2xl font-extrabold text-gray-800">Order Sent!</h1>
-    <p class="text-gray-500 text-sm mt-1">
-      Sit back & relax! Food is on the way.
-    </p>
+  </header>
 
-    <div
-      class="mt-4 inline-block bg-yellow-100 text-yellow-700 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wide"
-    >
-      Status: {{ order.get_status_display }}
-    </div>
-  </div>
+  {% if not order.payment_status %}
+  <ol class="mx-4 -mt-5 relative z-10 grid grid-cols-4 rounded-2xl bg-white p-3 shadow-lift ring-1 ring-stone-900/5" aria-label="Order progress">
+    {% for label, ic in steps %}
+      <li class="relative flex flex-col items-center gap-1.5 text-center">
+        {% if not forloop.first %}<span class="absolute right-1/2 top-5 h-0.5 w-full {% if forloop.counter0 <= step %}bg-brand-500{% else %}bg-stone-200{% endif %}" aria-hidden="true"></span>{% endif %}
+        <span class="relative grid size-10 place-items-center rounded-full {% if forloop.counter0 < step %}bg-brand-500 text-white{% elif forloop.counter0 == step %}bg-brand-600 text-white ring-4 ring-brand-100{% else %}bg-stone-100 text-stone-400{% endif %}">
+          {% if forloop.counter0 < step %}{% icon 'check' 'size-4' '3' %}{% else %}{% icon ic 'size-[18px]' %}{% endif %}
+        </span>
+        <span class="text-[11px] font-bold {% if forloop.counter0 <= step %}text-stone-900{% else %}text-stone-400{% endif %}">{{ label }}</span>
+      </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
 
-  <div class="p-4">
-    <h2 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">
-      Your Items
-    </h2>
-    <div class="space-y-3">
-      {% for item in order.items.all %}
-      <div
-        class="bg-white p-4 rounded-xl shadow-sm flex justify-between items-center border border-gray-100"
-      >
-        <div>
-          <div class="flex items-center">
-            <span
-              class="bg-gray-100 text-gray-700 w-6 h-6 flex items-center justify-center rounded text-xs font-bold mr-2"
-              >{{ item.quantity }}</span
-            >
-            <span class="font-bold text-gray-800"
-              >{{ item.food_item.name }}</span
-            >
+  <section class="mx-4 mt-5 card">
+    <h2 class="eyebrow px-4 pt-4">Your dishes</h2>
+    <ul class="divide-y divide-stone-100">
+      {% for item in items %}
+        <li class="flex items-center gap-3 px-4 py-3">
+          <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-stone-100 text-xs font-extrabold tabular-nums">{{ item.quantity }}</span>
+          <div class="min-w-0 flex-1">
+            <p class="font-semibold leading-snug">{{ item.food_item.name }}</p>
+            {% if item.customizations %}<p class="text-xs text-stone-500">{{ item.customizations|join:" · " }}</p>{% endif %}
           </div>
-          {% if item.customizations %}
-          <p class="text-[10px] text-gray-400 mt-1 ml-8">
-            {{ item.customizations|join:", " }}
-          </p>
-          {% endif %}
-        </div>
-
-        {% if item.is_prepared %}
-        <span
-          class="text-green-500 text-xs font-bold bg-green-50 px-2 py-1 rounded-lg"
-        >
-          <i class="fas fa-check"></i> Ready
-        </span>
-        {% else %}
-        <span
-          class="text-orange-500 text-xs font-bold bg-orange-50 px-2 py-1 rounded-lg"
-        >
-          <i class="fas fa-fire"></i> Cooking
-        </span>
-        {% endif %}
-      </div>
+          {% if order.payment_status or item.is_prepared %}<span class="badge badge-green">{% icon 'check' 'size-3' '3' %}Ready</span>{% elif order.status == 'RECEIVED' %}<span class="badge badge-gray">{% icon 'hourglass' 'size-3' %}Queued</span>{% else %}<span class="badge badge-amber">{% icon 'flame' 'size-3' %}Cooking</span>{% endif %}
+        </li>
       {% endfor %}
-    </div>
-  </div>
+    </ul>
+    <dl class="space-y-1.5 border-t border-dashed border-stone-200 p-4 text-sm">
+      <div class="flex justify-between text-stone-600"><dt>Item total</dt><dd class="tabular-nums">{{ subtotal|inr2 }}</dd></div>
+      <div class="flex justify-between text-stone-600"><dt>GST (5%)</dt><dd class="tabular-nums">{{ tax_amount|inr2 }}</dd></div>
+      <div class="flex justify-between pt-1 text-base font-extrabold"><dt>{% if order.payment_status %}Paid{% else %}Bill so far{% endif %}</dt><dd class="tabular-nums">{{ order.total_amount|inr2 }}</dd></div>
+    </dl>
+  </section>
 
-  <div
-    class="fixed bottom-0 left-0 w-full bg-white p-4 shadow-[0_-4px_20px_rgba(0,0,0,0.1)] border-t z-20 rounded-t-2xl"
-  >
-    <div class="w-full">
-      <a
-        href="{% url 'guest_menu' order.restaurant.slug order.table.unique_id %}"
-        class="block w-full bg-black text-white py-4 rounded-xl font-bold text-center text-lg shadow-lg hover:bg-gray-800 transition transform active:scale-95"
-      >
-        + Order More Items
-      </a>
-
-      <p class="text-center text-[10px] text-gray-400 mt-3">
-        Please ask the waiter for the bill when you are done.
-      </p>
-    </div>
-  </div>
+  {% if order.bill_requested and not order.payment_status %}
+    <p class="mx-4 mt-4 flex items-center gap-3 rounded-2xl bg-brand-50 p-4 text-sm font-semibold text-brand-800 ring-1 ring-brand-200">{% icon 'bell-ring' 'size-5 shrink-0' %} Bill requested. Your server is on the way.</p>
+  {% endif %}
 </div>
 
-<script>
-  setTimeout(function () {
-    location.reload();
-  }, 10000);
-</script>
+
+{% if not order.payment_status %}
+<div class="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-xl border-t border-stone-200/70 bg-white/95 px-4 pb-4 pt-3 backdrop-blur safe-bottom">
+  <div class="flex gap-3">
+    <a href="{% url 'guest_menu' order.restaurant.slug order.table.unique_id %}" class="btn btn-dark btn-lg flex-1 !h-14">{% icon 'plus' %} Order more</a>
+    {% if is_owner_session and not order.bill_requested %}
+      <form action="{% url 'request_bill' order.order_id %}" method="post" class="flex-1" data-once>{% csrf_token %}
+        <button class="btn btn-outline btn-lg btn-block !h-14">{% icon 'receipt' %} Ask for bill</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 {% endblock %}

@@ -34,6 +34,9 @@ ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',')
 # Product name shown across the app (login page, nav bar, receipts)
 BRAND_NAME = os.environ.get('BRAND_NAME', 'SaaS POS')
 
+# Show one-tap demo logins on the login page (turn off for real customers)
+DEMO_MODE = os.environ.get('DEMO_MODE', '1') == '1'
+
 # Public base URL that table QR codes point to, e.g. https://pos.example.com
 # If unset, QR codes use this machine's LAN IP on port 8000 (handy for demos on the same Wi-Fi).
 SITE_URL = os.environ.get('SITE_URL', '').rstrip('/')
@@ -80,7 +83,7 @@ MIDDLEWARE = [
 LOGIN_REDIRECT_URL = 'dashboard'
 
 # Logout ke baad kahan jana hai (Wapas hamare custom login page par)
-LOGOUT_REDIRECT_URL = 'login'
+LOGOUT_REDIRECT_URL = 'landing'
 
 # Agar bina login kiye dashboard khola toh kahan bhejain
 LOGIN_URL = 'login'
@@ -100,6 +103,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'config.context_processors.branding',
             ],
+            'builtins': ['restaurants.templatetags.custom_tags'],
         },
     },
 ]

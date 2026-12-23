@@ -1,26 +1,41 @@
 {% extends 'base.html' %}
-
+{% block title %}Add staff{% endblock %}
 {% block content %}
-  <div class="max-w-md mx-auto bg-white p-8 rounded-lg shadow-lg">
-    <h2 class="text-2xl font-bold mb-6 text-gray-800">Create Staff Account</h2>
-
-    <form method="post">
-      {% csrf_token %}
-
-      {% for field in form %}
-        <div class="mb-4">
-          <label class="block text-gray-700 text-sm font-bold mb-2">{{ field.label }}</label>
-          {{ field }}
-          {% if field.help_text %}
-            <p class="text-xs text-gray-500 mt-1">{{ field.help_text }}</p>
-          {% endif %}
-          {% if field.errors %}
-            <p class="text-xs text-red-500 mt-1">{{ field.errors.0 }}</p>
-          {% endif %}
-        </div>
-      {% endfor %}
-
-      <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Create Staff Member</button>
-    </form>
+<div class="mx-auto max-w-xl">
+  <div class="mb-5 flex items-center gap-3">
+    <a href="{% url 'manage_staff' %}" class="btn btn-outline btn-icon" aria-label="Back">{% icon 'arrow-left' %}</a>
+    <div>
+      <h1 class="text-xl font-extrabold tracking-tight sm:text-2xl">Add a team member</h1>
+      <p class="text-sm text-stone-500">They'll log in on their own phone or the kitchen tablet.</p>
+    </div>
   </div>
+  <form method="post" class="card card-pad space-y-5">
+    {% csrf_token %}
+    <fieldset>
+      <legend class="label">What will they do?</legend>
+      <div class="grid grid-cols-3 gap-2">
+        {% for radio in form.role %}
+          <label class="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl p-3 text-center ring-1 ring-stone-200 has-[:checked]:bg-brand-50 has-[:checked]:ring-2 has-[:checked]:ring-brand-500">
+            {{ radio.tag }}
+            <span class="grid size-10 place-items-center rounded-xl bg-white text-brand-600 ring-1 ring-stone-200">{% if radio.data.value == 'KITCHEN' %}{% icon 'chef-hat' %}{% elif radio.data.value == 'WAITER' %}{% icon 'concierge-bell' %}{% else %}{% icon 'shield' %}{% endif %}</span>
+            <span class="text-sm font-bold">{{ radio.choice_label }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      {% if form.role.errors %}<p class="field-error">{{ form.role.errors.0 }}</p>{% endif %}
+    </fieldset>
+    <div class="grid grid-cols-2 gap-4">
+      {% include 'partials/field.html' with field=form.first_name %}
+      {% include 'partials/field.html' with field=form.last_name %}
+    </div>
+    {% include 'partials/field.html' with field=form.phone_number %}
+    <div class="divider"></div>
+    {% include 'partials/field.html' with field=form.username %}
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      {% include 'partials/field.html' with field=form.password1 %}
+      {% include 'partials/field.html' with field=form.password2 %}
+    </div>
+    <button class="btn btn-primary btn-lg btn-block">{% icon 'user-plus' 'size-[18px]' %}Create login</button>
+  </form>
+</div>
 {% endblock %}

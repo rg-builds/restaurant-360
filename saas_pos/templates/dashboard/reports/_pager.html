@@ -1,0 +1,7 @@
+{% if page_obj.has_other_pages %}
+<nav class="mt-5 flex items-center justify-between gap-3" aria-label="Pagination">
+  {% if page_obj.has_previous %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.previous_page_number }}{% if start_date %}&start_date={{ start_date }}&end_date={{ end_date }}{% endif %}">{% icon 'arrow-left' 'size-4' %}Newer</a>{% else %}<span></span>{% endif %}
+  <span class="text-sm text-stone-500">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="btn btn-outline btn-sm" href="?page={{ page_obj.next_page_number }}{% if start_date %}&start_date={{ start_date }}&end_date={{ end_date }}{% endif %}">Older{% icon 'arrow-right' 'size-4' %}</a>{% else %}<span></span>{% endif %}
+</nav>
+{% endif %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Not found · {{ BRAND_NAME }}{% endblock %}
+{% block shell %}
+<div class="grid min-h-dvh place-items-center px-5">
+  <div class="max-w-sm text-center">
+    <span class="mx-auto grid size-16 place-items-center rounded-2xl bg-brand-50 text-brand-600">{% icon 'utensils-crossed' 'size-8' %}</span>
+    <h1 class="mt-5 text-2xl font-extrabold">This page isn't on the menu</h1>
+    <p class="mt-2 text-stone-500">{% if exception and 'Scan' in exception %}{{ exception }}{% else %}The link may be old, or the table QR has changed. Ask your server for help.{% endif %}</p>
+    <a href="/" class="btn btn-outline mt-6">Go home</a>
+  </div>
+</div>
+{% endblock %}

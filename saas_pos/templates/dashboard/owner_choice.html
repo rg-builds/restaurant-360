@@ -1,17 +1,14 @@
 {% extends 'base.html' %}
 {% block content %}
-  <div class="flex flex-col items-center justify-center h-[70vh] space-y-6">
-    <h1 class="text-3xl font-bold">Choose Dashboard View</h1>
-    <div class="flex space-x-6">
-      <a href="{% url 'kitchen_dashboard' %}" class="bg-red-600 text-white px-8 py-10 rounded-xl text-2xl font-bold hover:bg-red-700 shadow-lg flex flex-col items-center">
-        <i class="fas fa-fire mb-2"></i>
-        Kitchen View
-      </a>
-      <a href="{% url 'waiter_dashboard' %}" class="bg-blue-600 text-white px-8 py-10 rounded-xl text-2xl font-bold hover:bg-blue-700 shadow-lg flex flex-col items-center">
-        <i class="fas fa-user-tie mb-2"></i>
-        Waiter View
-      </a>
-    </div>
-    <a href="{% url 'dashboard' %}" class="text-gray-500 underline">Back to Admin Panel</a>
-  </div>
+<div class="page-head"><div><h1 class="page-title">Open a staff screen</h1><p class="page-sub">Use these on the kitchen tablet or a waiter's phone.</p></div></div>
+<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+  <a href="{% url 'kitchen_dashboard' %}" class="card card-pad flex items-center gap-4 transition hover:shadow-lift">
+    <span class="grid size-14 place-items-center rounded-2xl bg-stone-900 text-white">{% icon 'chef-hat' 'size-7' %}</span>
+    <span><span class="block text-lg font-bold">Kitchen display</span><span class="block text-sm text-stone-500">Tickets, timers, bump to ready</span></span>
+  </a>
+  <a href="{% url 'waiter_dashboard' %}" class="card card-pad flex items-center gap-4 transition hover:shadow-lift">
+    <span class="grid size-14 place-items-center rounded-2xl bg-brand-600 text-white">{% icon 'concierge-bell' 'size-7' %}</span>
+    <span><span class="block text-lg font-bold">Floor & billing</span><span class="block text-sm text-stone-500">Seated tables, serve, collect payment</span></span>
+  </a>
+</div>
 {% endblock %}

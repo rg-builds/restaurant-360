@@ -1,38 +1,36 @@
 {% extends 'base.html' %}
-
+{% block title %}Tables & QR{% endblock %}
 {% block content %}
-  <div class="flex justify-between items-center mb-6">
-    <h2 class="text-2xl font-bold">Tables & QR Codes</h2>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Tables & QR codes</h1>
+    <p class="page-sub">Each table has its own QR. Guests scan it, and orders arrive tagged with the table.</p>
   </div>
+  {% if tables %}<a href="{% url 'print_tables' %}" target="_blank" class="btn btn-dark">{% icon 'printer' 'size-[18px]' %}Print table cards</a>{% endif %}
+</div>
 
-  <div class="bg-white p-4 rounded shadow mb-8 max-w-md">
-    <h3 class="font-bold text-lg mb-2">Add New Table</h3>
-    <form method="post" class="flex gap-4">
-      {% csrf_token %}
-      {{ form.table_number }}
-      <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">Generate QR</button>
-    </form>
-  </div>
+<form method="post" class="card card-pad mb-6 flex flex-col gap-3 sm:flex-row sm:items-end">
+  {% csrf_token %}
+  <div class="flex-1">{% include 'partials/field.html' with field=form.table_number %}</div>
+  <button class="btn btn-primary">{% icon 'qr-code' 'size-[18px]' %}Add table</button>
+</form>
 
-  <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
-    {% for table in tables %}
-      <div class="bg-white p-4 rounded-lg shadow text-center border relative group">
-        <a href="{% url 'delete_table' table.id %}" class="absolute top-2 right-2 text-red-400 hover:text-red-600 bg-red-50 hover:bg-red-100 rounded-full p-2 transition" onclick="return confirm('Are you sure you want to delete Table {{ table.table_number }}?');" title="Delete Table"><i class="fas fa-trash-alt"></i></a>
-
-        <h3 class="font-bold text-xl mb-2">Table {{ table.table_number }}</h3>
-
-        {% if table.qr_code %}
-          <img src="{{ table.qr_code.url }}" class="w-full h-auto mb-3 border" />
-          <div class="flex justify-center gap-3 text-sm">
-            <a href="{{ table.qr_code.url }}" download="QR_Table_{{ table.table_number }}" class="text-blue-600 hover:underline">Download</a>
-            <a href="{% url 'guest_menu' table.restaurant.slug table.unique_id %}" target="_blank" class="text-orange-600 hover:underline">Open menu <i class="fas fa-up-right-from-square text-xs"></i></a>
-          </div>
-        {% else %}
-          <p class="text-red-500">QR Error</p>
-        {% endif %}
+<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+  {% for table in tables %}
+    <article class="card flex flex-col p-3">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-lg font-extrabold">{{ table.table_number }}</h2>
+        {% if table.id in busy %}<span class="badge badge-amber">Seated</span>{% else %}<span class="badge badge-green">Free</span>{% endif %}
       </div>
-    {% empty %}
-      <p class="col-span-4 text-gray-500">No tables added yet.</p>
-    {% endfor %}
-  </div>
+      {% if table.qr_code %}<img src="{{ table.qr_code.url }}" alt="QR code for table {{ table.table_number }}" loading="lazy" class="mx-auto my-2 aspect-square w-full max-w-40 rounded-xl" />{% endif %}
+      <div class="mt-auto grid grid-cols-3 gap-1">
+        <a href="{% url 'guest_menu' table.restaurant.slug table.unique_id %}" target="_blank" class="btn btn-ghost btn-sm btn-icon !w-full" title="Open guest menu" aria-label="Open guest menu for {{ table.table_number }}">{% icon 'external-link' 'size-4' %}</a>
+        {% if table.qr_code %}<a href="{{ table.qr_code.url }}" download="QR_{{ table.table_number }}.png" class="btn btn-ghost btn-sm btn-icon !w-full" title="Download QR" aria-label="Download QR">{% icon 'download' 'size-4' %}</a>{% endif %}
+        <a href="{% url 'delete_table' table.id %}" data-confirm="Remove table {{ table.table_number }}? Its printed QR will stop working." class="btn btn-ghost btn-sm btn-icon !w-full text-stone-400 hover:text-red-600" title="Remove table" aria-label="Remove table">{% icon 'trash-2' 'size-4' %}</a>
+      </div>
+    </article>
+  {% empty %}
+    <div class="card col-span-full"><div class="empty"><div class="empty-icon">{% icon 'qr-code' 'size-6' %}</div><p class="font-semibold text-stone-700">No tables yet</p><p class="text-sm">Add your first table above. Its QR code is created instantly.</p></div></div>
+  {% endfor %}
+</div>
 {% endblock %}

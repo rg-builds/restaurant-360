@@ -1,0 +1,239 @@
+/* Design system source. Build with:  ./build_css.sh   (output: static/css/app.css) */
+@import "tailwindcss";
+
+@source "../../templates";
+@source "../js";
+@source "../../restaurants";
+@source "../../accounts";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fraunces", ui-serif, Georgia, serif;
+
+  /* Brand: "chili" - warm red-orange, food-appropriate, high contrast on white */
+  --color-brand-50: #fff5f0;
+  --color-brand-100: #ffe8dc;
+  --color-brand-200: #ffcdb5;
+  --color-brand-300: #ffa985;
+  --color-brand-400: #ff7a4d;
+  --color-brand-500: #f95a26;
+  --color-brand-600: #e8430f;
+  --color-brand-700: #c0340c;
+  --color-brand-800: #9a2c12;
+  --color-brand-900: #7c2812;
+  --color-brand-950: #431108;
+
+  /* Warm paper background */
+  --color-cream: #fbf8f4;
+  --color-paper: #f6f1ea;
+
+  /* Kitchen display (dark) */
+  --color-kds-bg: #12100e;
+  --color-kds-card: #1d1a17;
+  --color-kds-line: #2c2824;
+
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+  --radius-3xl: 1.5rem;
+
+  --shadow-soft: 0 1px 2px rgb(28 25 23 / 0.04), 0 4px 16px -4px rgb(28 25 23 / 0.08);
+  --shadow-lift: 0 2px 4px rgb(28 25 23 / 0.04), 0 12px 32px -8px rgb(28 25 23 / 0.18);
+  --shadow-bar: 0 -8px 24px -12px rgb(28 25 23 / 0.25);
+
+  --animate-pop: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+  --animate-slide-up: slide-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 0.2s ease-out;
+  --animate-pulse-ring: pulse-ring 1.8s ease-out infinite;
+
+  @keyframes pop {
+    0% { transform: scale(0.85); }
+    60% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+  @keyframes slide-up {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgb(232 67 15 / 0.45); }
+    70% { box-shadow: 0 0 0 10px rgb(232 67 15 / 0); }
+    100% { box-shadow: 0 0 0 0 rgb(232 67 15 / 0); }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-cream text-stone-900 font-sans antialiased;
+  }
+  ::selection {
+    @apply bg-brand-200;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  [x-cloak], [hidden] {
+    display: none !important;
+  }
+}
+
+@layer components {
+  /* ---------- Buttons ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-11 text-sm font-semibold
+      transition select-none whitespace-nowrap cursor-pointer
+      active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+  }
+  .btn-sm { @apply h-9 px-3 text-[13px] rounded-lg; }
+  .btn-lg { @apply h-13 px-6 text-base rounded-2xl; }
+  .btn-xl { @apply h-14 px-6 text-base rounded-2xl; }
+  .btn-block { @apply w-full; }
+  .btn-icon { @apply px-0 w-11; }
+  .btn-sm.btn-icon { @apply w-9; }
+
+  .btn-primary { @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700; }
+  .btn-dark { @apply bg-stone-900 text-white hover:bg-stone-800; }
+  .btn-success { @apply bg-emerald-600 text-white hover:bg-emerald-700; }
+  .btn-amber { @apply bg-amber-400 text-stone-900 hover:bg-amber-300; }
+  .btn-outline { @apply bg-white text-stone-800 ring-1 ring-stone-200 ring-inset hover:bg-stone-50; }
+  .btn-ghost { @apply text-stone-700 hover:bg-stone-100; }
+  .btn-soft { @apply bg-brand-50 text-brand-700 hover:bg-brand-100; }
+  .btn-danger { @apply bg-white text-red-600 ring-1 ring-red-200 ring-inset hover:bg-red-50; }
+
+  /* ---------- Surfaces ---------- */
+  .card { @apply bg-white rounded-2xl ring-1 ring-stone-900/5 shadow-soft; }
+  .card-pad { @apply p-4 sm:p-5; }
+  .card-header { @apply flex items-center justify-between gap-3 px-4 sm:px-5 pt-4 sm:pt-5; }
+  .card-title { @apply text-[15px] font-bold text-stone-900; }
+  .divider { @apply border-t border-stone-100; }
+  .muted { @apply text-stone-500; }
+
+  .page-head { @apply flex flex-wrap items-end justify-between gap-3 mb-5 sm:mb-6; }
+  .page-title { @apply text-2xl sm:text-[28px] font-extrabold tracking-tight text-stone-900; }
+  .page-sub { @apply text-sm text-stone-500 mt-1; }
+  .eyebrow { @apply text-[11px] font-bold uppercase tracking-[0.08em] text-stone-500; }
+
+  /* ---------- Forms ---------- */
+  .label { @apply block text-[13px] font-semibold text-stone-700 mb-1.5; }
+  .input, .select, .textarea {
+    @apply block w-full rounded-xl bg-white px-3.5 h-11 text-[15px] text-stone-900
+      ring-1 ring-stone-200 ring-inset placeholder:text-stone-400
+      focus:outline-none focus:ring-2 focus:ring-brand-500 transition;
+  }
+  .textarea { @apply h-auto py-2.5 min-h-24; }
+  .select { @apply pr-9 appearance-none bg-no-repeat; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378716c' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-size: 18px; background-position: right 12px center; }
+  .input-file {
+    @apply block w-full text-sm text-stone-600 file:mr-3 file:rounded-lg file:border-0 file:bg-stone-100
+      file:px-3 file:py-2 file:text-sm file:font-semibold file:text-stone-700 hover:file:bg-stone-200;
+  }
+  .help { @apply text-xs text-stone-500 mt-1.5; }
+  .field-error { @apply text-xs font-medium text-red-600 mt-1.5; }
+  .checkbox { @apply size-5 rounded-md accent-brand-600 cursor-pointer; }
+
+  /* Toggle switch: <label class="switch"><input type="checkbox"><span></span></label> */
+  .switch { @apply relative inline-flex h-7 w-12 shrink-0 cursor-pointer; }
+  .switch input { @apply sr-only; }
+  .switch > span {
+    @apply absolute inset-0 rounded-full bg-stone-300 transition
+      after:absolute after:left-1 after:top-1 after:size-5 after:rounded-full after:bg-white after:shadow after:transition;
+  }
+  .switch input:checked + span { @apply bg-emerald-500 after:translate-x-5; }
+  .switch input:focus-visible + span { @apply ring-2 ring-brand-500 ring-offset-2; }
+
+  /* Segmented control */
+  .seg { @apply inline-flex rounded-xl bg-stone-100 p-1 gap-1; }
+  .seg > * { @apply px-3 h-9 inline-flex items-center gap-1.5 rounded-lg text-sm font-semibold text-stone-600 cursor-pointer transition; }
+  .seg > .active, .seg > input:checked + label { @apply bg-white text-stone-900 shadow-sm; }
+
+  /* ---------- Badges & chips ---------- */
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap; }
+  .badge-red { @apply bg-red-50 text-red-700 ring-1 ring-red-600/15 ring-inset; }
+  .badge-amber { @apply bg-amber-50 text-amber-800 ring-1 ring-amber-600/20 ring-inset; }
+  .badge-green { @apply bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20 ring-inset; }
+  .badge-blue { @apply bg-sky-50 text-sky-700 ring-1 ring-sky-600/20 ring-inset; }
+  .badge-gray { @apply bg-stone-100 text-stone-600 ring-1 ring-stone-500/10 ring-inset; }
+  .badge-brand { @apply bg-brand-50 text-brand-700 ring-1 ring-brand-600/20 ring-inset; }
+  .badge-dark { @apply bg-stone-900 text-white; }
+
+  .chip {
+    @apply inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full text-sm font-semibold whitespace-nowrap
+      bg-white text-stone-700 ring-1 ring-stone-200 ring-inset transition cursor-pointer;
+  }
+  .chip.active, .chip[aria-pressed="true"] { @apply bg-stone-900 text-white ring-stone-900; }
+  .tag { @apply inline-flex items-center rounded-md bg-stone-100 px-1.5 py-0.5 text-[11px] font-medium text-stone-600; }
+
+  /* Indian FSSAI veg / non-veg marks */
+  .food-mark { @apply inline-flex shrink-0 items-center justify-center rounded-[3px] border-[1.5px] bg-white; }
+  .food-mark > span { @apply block; }
+  .food-mark.veg { @apply border-emerald-600; }
+  .food-mark.veg > span { @apply size-[45%] rounded-full bg-emerald-600; }
+  .food-mark.nonveg { @apply border-red-800; }
+  .food-mark.nonveg > span {
+    width: 0; height: 0;
+    border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 7px solid var(--color-red-800);
+  }
+
+  /* ---------- Data ---------- */
+  .kpi { @apply bg-white rounded-2xl ring-1 ring-stone-900/5 shadow-soft p-4 sm:p-5 flex flex-col gap-1; }
+  .kpi-label { @apply text-xs font-semibold text-stone-500; }
+  .kpi-value { @apply text-2xl sm:text-[28px] font-extrabold tracking-tight text-stone-900 tabular-nums; }
+
+  .table-clean { @apply w-full text-sm; }
+  .table-clean thead th { @apply text-left text-xs font-semibold text-stone-500 px-4 py-3 bg-stone-50/70 first:rounded-tl-2xl last:rounded-tr-2xl; }
+  .table-clean tbody td { @apply px-4 py-3.5 border-t border-stone-100 align-middle; }
+  .table-clean tbody tr { @apply hover:bg-stone-50/60 transition; }
+
+  .avatar { @apply inline-flex shrink-0 items-center justify-center rounded-full bg-brand-100 text-brand-800 font-bold text-sm size-10 overflow-hidden; }
+
+  .empty { @apply flex flex-col items-center justify-center text-center py-14 px-6 text-stone-500; }
+  .empty-icon { @apply mb-3 grid place-items-center size-14 rounded-2xl bg-stone-100 text-stone-400; }
+
+  /* ---------- App shell ---------- */
+  .nav-link {
+    @apply flex items-center gap-3 rounded-xl px-3 h-11 text-sm font-semibold text-stone-600 hover:bg-stone-100 hover:text-stone-900 transition;
+  }
+  .nav-link.active { @apply bg-brand-50 text-brand-700; }
+  .tabbar-link { @apply flex flex-1 flex-col items-center justify-center gap-0.5 h-16 text-[11px] font-semibold text-stone-500; }
+  .tabbar-link.active { @apply text-brand-700; }
+
+  /* Bottom sheet (uses <dialog>) */
+  .sheet {
+    @apply m-0 mt-auto w-full max-w-none max-h-[92dvh] rounded-t-3xl bg-white p-0 shadow-lift
+      sm:m-auto sm:max-w-lg sm:rounded-3xl;
+  }
+  .sheet[open] { @apply animate-slide-up sm:animate-fade-in; }
+  .sheet::backdrop { @apply bg-stone-900/50 backdrop-blur-[2px]; }
+
+  /* Toasts */
+  .toast {
+    @apply pointer-events-auto flex items-center gap-3 rounded-2xl bg-stone-900 text-white px-4 py-3 text-sm font-medium shadow-lift animate-fade-in;
+  }
+
+  /* Ticket age (kitchen) */
+  .age-fresh { @apply text-emerald-400; }
+  .age-warn { @apply text-amber-300; }
+  .age-late { @apply text-red-400; }
+  .ticket { @apply rounded-2xl bg-kds-card ring-1 ring-kds-line overflow-hidden flex flex-col; }
+  .ticket[data-age="warn"] { @apply ring-amber-400/60; }
+  .ticket[data-age="late"] { @apply ring-2 ring-red-500; }
+
+  .skeleton { @apply animate-pulse rounded-lg bg-stone-200/70; }
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+  .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 0px); }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white !important; }
+}

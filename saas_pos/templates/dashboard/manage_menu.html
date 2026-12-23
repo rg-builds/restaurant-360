@@ -1,66 +1,63 @@
 {% extends 'base.html' %}
-
+{% block title %}Menu · {{ restaurant.name }}{% endblock %}
 {% block content %}
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Menu</h1>
+    <p class="page-sub">{{ item_count }} dish{{ item_count|pluralize:"es" }}{% if sold_out_count %} · <span class="font-semibold text-stone-700">{{ sold_out_count }} sold out</span>{% endif %} · flip the switch when something runs out</p>
+  </div>
   <div class="flex gap-2">
-    <a href="{% url 'manage_addons' %}" class="bg-purple-600 text-white px-4 py-2 rounded shadow hover:bg-purple-700"><i class="fas fa-layer-group"></i> Manage Add-ons</a>
-    <a href="{% url 'add_menu_item' %}" class="bg-orange-600 text-white px-4 py-2 rounded shadow hover:bg-orange-700"><i class="fas fa-plus"></i> Add New Item</a>
+    <a href="{% url 'manage_addons' %}" class="btn btn-outline">{% icon 'layers' 'size-[18px]' %}<span class="hidden sm:inline">Customizations</span></a>
+    {% with t=restaurant.tables.first %}{% if t %}<a href="{% url 'guest_menu' restaurant.slug t.unique_id %}" target="_blank" class="btn btn-outline">{% icon 'eye' 'size-[18px]' %}<span class="hidden sm:inline">Guest view</span></a>{% endif %}{% endwith %}
+    <a href="{% url 'add_menu_item' %}" class="btn btn-primary">{% icon 'plus' 'size-[18px]' %}Add dish</a>
   </div>
+</div>
 
-  <div class="bg-white p-4 rounded shadow mb-8">
-    <h3 class="font-bold text-lg mb-2">Add New Category</h3>
-    <form method="post" enctype="multipart/form-data" class="flex gap-4 items-end">
-      {% csrf_token %}
-      <input type="hidden" name="add_category" value="true" />
-      <div class="flex-1">{{ c_form.name }}</div>
-      <div class="flex-1">{{ c_form.image }}</div>
-      <button type="submit" class="bg-gray-800 text-white px-4 py-2 rounded">Add Category</button>
-    </form>
-  </div>
+<div class="mb-5 flex flex-col gap-3 sm:flex-row">
+  <label class="relative flex-1">
+    <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400">{% icon 'search' 'size-[18px]' %}</span>
+    <input id="menu-search" type="search" class="input pl-10" placeholder="Find a dish" autocomplete="off" />
+  </label>
+  <form method="post" enctype="multipart/form-data" class="flex gap-2 sm:w-[420px]">
+    {% csrf_token %}
+    <input type="hidden" name="add_category" value="1" />
+    {{ c_form.name }}
+    <button class="btn btn-dark shrink-0">{% icon 'plus' 'size-4' %}Category</button>
+  </form>
+</div>
+{% if c_form.name.errors %}<p class="field-error -mt-2 mb-4">{{ c_form.name.errors.0 }}</p>{% endif %}
 
-  <div class="space-y-6">
-    {% for category in categories %}
-      <div class="bg-white rounded-lg shadow overflow-hidden">
-        <div class="bg-gray-100 p-4 border-b flex justify-between items-center">
-          <h3 class="font-bold text-xl text-gray-700">{{ category.name }}</h3>
-          <span class="text-sm bg-gray-200 px-2 py-1 rounded">{{ category.items.count }} Items</span>
-        </div>
-        <div class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {% for item in category.items.all %}
-            <a href="{% url 'edit_menu_item' item.pk %}" class="flex border rounded p-3 hover:shadow-lg transition cursor-pointer relative group bg-white hover:border-orange-300">
-              <div class="absolute top-2 right-2 text-gray-400 group-hover:text-orange-500 opacity-0 group-hover:opacity-100 transition">
-                <i class="fas fa-edit"></i>
-              </div>
-
-              {% if item.image %}
-                <img src="{{ item.image.url }}" class="w-20 h-20 object-cover rounded mr-4" />
-              {% endif %}
-
-              <div class="flex-1">
-                <h4 class="font-bold text-gray-800">{{ item.name }}</h4>
-                <p class="text-sm text-gray-500 line-clamp-2">{{ item.description }}</p>
-
-                <div class="flex justify-between items-center mt-2">
-                  <span class="font-bold text-orange-600">₹{{ item.price }}</span>
-
-                  <div class="flex gap-1">
-                    {% if item.is_veg %}
-                      <span class="text-[10px] border border-green-500 text-green-500 px-1 rounded font-bold">VEG</span>
-                    {% else %}
-                      <span class="text-[10px] border border-red-500 text-red-500 px-1 rounded font-bold">NON-VEG</span>
-                    {% endif %}
-
-                    {% if not item.is_available %}
-                      <span class="text-[10px] bg-red-100 text-red-600 px-1 rounded font-bold border border-red-200">OUT OF STOCK</span>
-                    {% endif %}
-                  </div>
-                </div>
-              </div>
-            </a>
-          {% empty %}
-            <p class="text-gray-400 text-sm">No items yet.</p>
-          {% endfor %}
-        </div>
+<div class="space-y-6">
+  {% for category in categories %}
+    <section id="cat-{{ category.pk }}" data-cat class="card overflow-hidden">
+      <div class="flex items-center justify-between gap-3 border-b border-stone-100 px-4 py-3 sm:px-5">
+        <h2 class="font-bold">{{ category.name }} <span class="ml-1 text-sm font-semibold text-stone-400">{{ category.items.all|length }}</span></h2>
+        <a href="{% url 'add_menu_item' %}?category={{ category.pk }}" class="btn btn-ghost btn-sm">{% icon 'plus' 'size-4' %}Add here</a>
       </div>
-    {% endfor %}
-  </div>
+      <ul class="divide-y divide-stone-100">
+        {% for item in category.items.all %}
+          <li data-item="{{ item.pk }}" data-name="{{ item.name|lower }}" data-veg="{% if item.is_veg %}1{% else %}0{% endif %}" data-row class="flex items-center gap-3 px-4 py-3 sm:px-5 {% if not item.is_available %}opacity-60{% endif %}">
+            {% if item.image %}<img src="{{ item.image.url }}" alt="" loading="lazy" class="size-14 shrink-0 rounded-xl object-cover" />{% else %}<span class="grid size-14 shrink-0 place-items-center rounded-xl bg-stone-100 text-stone-400">{% icon 'image' %}</span>{% endif %}
+            <a href="{% url 'edit_menu_item' item.pk %}" class="min-w-0 flex-1 group">
+              <span class="flex items-center gap-2">{% food_mark item.is_veg 'size-3.5' %}<span class="truncate font-semibold group-hover:text-brand-700">{{ item.name }}</span></span>
+              <span class="mt-0.5 block text-sm text-stone-500"><span class="font-semibold text-stone-800 tabular-nums">{{ item.price|inr }}</span> · {{ item.preparation_time }} min{% if item.addon_groups.exists %} · customisable{% endif %}</span>
+            </a>
+            <label class="flex shrink-0 items-center gap-2 text-xs font-semibold text-stone-500" title="Available today">
+              <span class="hidden sm:inline">In stock</span>
+              <span class="switch"><input type="checkbox" data-toggle-url="{% url 'toggle_item_availability' item.pk %}" {% if item.is_available %}checked{% endif %} aria-label="{{ item.name }} available" /><span></span></span>
+            </label>
+            <a href="{% url 'edit_menu_item' item.pk %}" class="btn btn-ghost btn-sm btn-icon hidden sm:inline-flex" aria-label="Edit {{ item.name }}">{% icon 'pencil' 'size-4' %}</a>
+          </li>
+        {% empty %}
+          <li class="px-5 py-6 text-sm text-stone-500">No dishes yet. <a class="font-semibold text-brand-700" href="{% url 'add_menu_item' %}?category={{ category.pk }}">Add the first one</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% empty %}
+    <div class="card"><div class="empty"><div class="empty-icon">{% icon 'utensils' 'size-6' %}</div><p class="font-semibold text-stone-700">Start your menu</p><p class="text-sm">Create a category above (e.g. Starters), then add dishes.</p></div></div>
+  {% endfor %}
+  <div id="menu-empty" hidden class="card"><div class="empty"><p class="font-semibold text-stone-700">No dishes match your search</p></div></div>
+</div>
+
+<a href="{% url 'add_menu_item' %}" class="btn btn-primary btn-icon !size-14 !rounded-2xl fixed bottom-24 right-4 z-20 shadow-lift lg:hidden" aria-label="Add dish">{% icon 'plus' 'size-6' %}</a>
 {% endblock %}

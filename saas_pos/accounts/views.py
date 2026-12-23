@@ -1,28 +1,27 @@
-from django.shortcuts import render, redirect
+from django.contrib import messages
 from django.contrib.auth import login
+from django.shortcuts import redirect, render
+
+from restaurants.models import Restaurant
+
 from .forms import RestaurantSignupForm
-from restaurants.models import Restaurant # Import zaroor karein
+
 
 def signup_view(request):
-    if request.method == 'POST':
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+    if request.method == "POST":
         form = RestaurantSignupForm(request.POST, request.FILES)
-        
         if form.is_valid():
             user = form.save()
-            rest_name = form.cleaned_data.get('restaurant_name')
-            
-            # --- LOGIC UPDATE: Owner OR Manager dono ke liye restaurant banao ---
-            if user.role in ['RESTAURANT_ADMIN', 'MANAGER']:
-                Restaurant.objects.create(
-                    owner=user,  # Manager bhi owner field me save hoga (temporarily)
-                    name=rest_name,
-                    address="Update address in dashboard",
-                    logo=None
-                )
-            
+            Restaurant.objects.create(
+                owner=user,
+                name=form.cleaned_data["restaurant_name"],
+                phone=user.phone_number or "",
+            )
             login(request, user)
-            return redirect('dashboard')
+            messages.success(request, "Welcome aboard! Let's get your restaurant ready.")
+            return redirect("dashboard")
     else:
         form = RestaurantSignupForm()
-    
-    return render(request, 'registration/signup.html', {'form': form})
+    return render(request, "registration/signup.html", {"form": form})

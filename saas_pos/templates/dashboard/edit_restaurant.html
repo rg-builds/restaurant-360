@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Edit {{ restaurant.name }}{% endblock %}
+{% block content %}
+{% include 'dashboard/reports/_header.html' %}
+<form method="post" enctype="multipart/form-data" class="mx-auto max-w-2xl space-y-6">
+  {% csrf_token %}
+  <section class="card card-pad space-y-4">
+    {% include 'partials/field.html' with field=form.name %}
+    {% include 'partials/field.html' with field=form.address %}
+    {% include 'partials/field.html' with field=form.phone %}
+    {% include 'partials/field.html' with field=form.upi_id %}
+    {% include 'partials/field.html' with field=form.is_active hint="Pause to stop the restaurant taking QR orders" %}
+    <div><label class="label">Logo</label>{{ form.logo }}</div>
+    <input type="hidden" name="razorpay_key_id" value="{{ restaurant.razorpay_key_id|default:'' }}" />
+    <input type="hidden" name="razorpay_key_secret" value="{{ restaurant.razorpay_key_secret|default:'' }}" />
+  </section>
+  <button class="btn btn-primary btn-lg btn-block">{% icon 'check' 'size-[18px]' %}Save</button>
+</form>
+{% endblock %}

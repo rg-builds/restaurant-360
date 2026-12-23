@@ -1,47 +1,64 @@
 {% extends 'base.html' %}
-
+{% block title %}Settings · {{ restaurant.name }}{% endblock %}
 {% block content %}
-  <div class="max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-xl mt-10">
-    <div class="flex justify-between items-center mb-8 border-b pb-4">
-      <div>
-        <h1 class="text-2xl font-bold text-gray-800">⚙️ Restaurant Settings</h1>
-        <p class="text-sm text-gray-500">Update branding and payment info</p>
-      </div>
-      <a href="{% url 'dashboard' %}" class="text-gray-500 hover:text-gray-800"><i class="fas fa-times text-xl"></i></a>
-    </div>
-
-    <form method="post" enctype="multipart/form-data" class="space-y-6">
-      {% csrf_token %}
-
-      <div>
-        <label class="block text-sm font-bold text-gray-700 mb-1">Restaurant Name</label>
-        {{ form.name }}
-      </div>
-
-      <div>
-        <label class="block text-sm font-bold text-gray-700 mb-1">Address</label>
-        {{ form.address }}
-      </div>
-
-      <div>
-        <label class="block text-sm font-bold text-gray-700 mb-1 flex items-center">UPI ID (For QR Payments) <i class="fas fa-qrcode ml-2 text-green-500"></i></label>
-        {{ form.upi_id }}
-        <p class="text-xs text-gray-400 mt-1">Money will be credited to this UPI ID directly.</p>
-      </div>
-
-      <div class="bg-gray-50 p-4 rounded-lg border border-dashed border-gray-300 text-center">
-        {% if restaurant.logo %}
-          <img src="{{ restaurant.logo.url }}" class="h-20 w-20 rounded mx-auto mb-2 object-cover" />
-        {% endif %}
-        <label class="block text-sm font-bold text-blue-600 cursor-pointer hover:underline">
-          Change Logo
-          <span class="hidden">{{ form.logo }}</span>
-        </label>
-      </div>
-
-      <div class="hidden">{{ form.is_active }}</div>
-
-      <button type="submit" class="w-full bg-gray-900 text-white py-3 rounded-xl font-bold hover:bg-gray-800 shadow-lg transition">Save Changes</button>
-    </form>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Settings</h1>
+    <p class="page-sub">Your restaurant profile and how you get paid.</p>
   </div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="mx-auto max-w-3xl space-y-6">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="rounded-xl bg-red-50 p-3 text-sm text-red-700 ring-1 ring-red-200">{{ form.non_field_errors.0 }}</div>{% endif %}
+
+  <section class="card">
+    <div class="border-b border-stone-100 p-5"><h2 class="card-title">Profile</h2><p class="text-sm text-stone-500">Shown at the top of your guest menu and on bills.</p></div>
+    <div class="grid grid-cols-1 gap-5 p-5 sm:grid-cols-[auto_1fr]">
+      <div class="flex flex-col items-center gap-2">
+        <span class="grid size-24 place-items-center overflow-hidden rounded-2xl bg-paper text-3xl font-extrabold text-brand-700 ring-1 ring-stone-200">
+          <img id="logo-preview" src="{% if restaurant.logo %}{{ restaurant.logo.url }}{% endif %}" alt="" class="size-full object-cover" {% if not restaurant.logo %}hidden{% endif %} />
+          {% if not restaurant.logo %}{{ restaurant.name|first }}{% endif %}
+        </span>
+        <label class="btn btn-outline btn-sm cursor-pointer">{% icon 'image-plus' 'size-4' %}Logo<input type="file" name="logo" accept="image/*" class="sr-only" data-preview="logo-preview" /></label>
+      </div>
+      <div class="space-y-4">
+        {% include 'partials/field.html' with field=form.name %}
+        {% include 'partials/field.html' with field=form.address %}
+        {% include 'partials/field.html' with field=form.phone %}
+      </div>
+    </div>
+    <div class="border-t border-stone-100 p-5">{% include 'partials/field.html' with field=form.is_active hint="Turn off to pause QR ordering, for example when you're closed" %}</div>
+  </section>
+
+  <section class="card">
+    <div class="border-b border-stone-100 p-5"><h2 class="card-title flex items-center gap-2">{% icon 'scan-qr-code' 'size-[18px] text-brand-600' %}UPI payments</h2><p class="text-sm text-stone-500">Bills show a UPI QR with the exact amount filled in. Money goes straight to your account.</p></div>
+    <div class="space-y-4 p-5">
+      {% include 'partials/field.html' with field=form.upi_id hint="Your PhonePe / GPay / Paytm business UPI ID, e.g. spiceroute@okaxis" %}
+      <div>
+        <label class="label">{{ form.payment_qr.label }}</label>
+        {% if restaurant.payment_qr %}<img src="{{ restaurant.payment_qr.url }}" alt="" class="mb-2 size-24 rounded-xl object-contain ring-1 ring-stone-200" />{% endif %}
+        <input type="file" name="payment_qr" accept="image/*" class="input-file" />
+        <p class="help">Only used if you don't have a UPI ID. Guests then type the amount themselves.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <details class="group">
+      <summary class="flex cursor-pointer list-none items-center justify-between gap-3 p-5">
+        <span><span class="card-title flex items-center gap-2">{% icon 'credit-card' 'size-[18px] text-violet-600' %}Card & netbanking (Razorpay)</span><span class="block text-sm text-stone-500">Optional. Adds a “Card / netbanking” button on bills.</span></span>
+        <span class="transition group-open:rotate-180">{% icon 'chevron-down' 'size-5 text-stone-400' %}</span>
+      </summary>
+      <div class="grid grid-cols-1 gap-4 border-t border-stone-100 p-5 sm:grid-cols-2">
+        {% include 'partials/field.html' with field=form.razorpay_key_id %}
+        {% include 'partials/field.html' with field=form.razorpay_key_secret %}
+      </div>
+    </details>
+  </section>
+
+  <div class="sticky bottom-20 z-10 flex justify-end lg:bottom-6">
+    <button class="btn btn-primary btn-lg shadow-lift">{% icon 'check' 'size-[18px]' %}Save settings</button>
+  </div>
+</form>
 {% endblock %}

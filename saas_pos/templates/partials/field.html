@@ -1,0 +1,16 @@
+{# Usage: {% include 'partials/field.html' with field=form.name %} (optional: hint="...") #}
+<div class="{{ wrap|default:'' }}">
+  {% if field.field.widget.input_type == 'checkbox' %}
+    <label class="flex items-center justify-between gap-4 rounded-xl bg-stone-50 px-4 py-3 ring-1 ring-stone-200/70 cursor-pointer">
+      <span>
+        <span class="block text-sm font-semibold text-stone-800">{{ field.label }}</span>
+        {% if hint or field.help_text %}<span class="block text-xs text-stone-500 mt-0.5">{{ hint|default:field.help_text }}</span>{% endif %}
+      </span>
+      <span class="switch"><input type="checkbox" name="{{ field.html_name }}" id="{{ field.id_for_label }}" {% if field.value %}checked{% endif %} /><span></span></span>
+    </label>
+  {% else %}
+    <label for="{{ field.id_for_label }}" class="label">{{ field.label }}{% if field.field.required %}<span class="text-brand-600"> *</span>{% endif %}</label>
+    {{ field }}
+    {% if field.errors %}<p class="field-error">{{ field.errors.0 }}</p>{% elif hint or field.help_text %}<p class="help">{{ hint|default:field.help_text|safe }}</p>{% endif %}
+  {% endif %}
+</div>

@@ -25,9 +25,12 @@ urlpatterns = [
     path('menu/', views.manage_menu, name='manage_menu'),
     path('menu/add/', views.add_menu_item, name='add_menu_item'),
     path('menu/edit/<str:pk>/', views.edit_menu_item, name='edit_menu_item'),
+    path('menu/delete/<int:pk>/', views.delete_menu_item, name='delete_menu_item'),
+    path('menu/toggle/<int:pk>/', views.toggle_item_availability, name='toggle_item_availability'),
     
     path('tables/', views.manage_tables, name='manage_tables'),
     path('tables/delete/<str:table_id>/', views.delete_table, name='delete_table'),
+    path('tables/print/', views.print_tables, name='print_tables'),
     
     path('addons/', views.manage_addons, name='manage_addons'),
     path('addons/add-option/<int:group_id>/', views.add_addon_option, name='add_addon_option'),
@@ -35,6 +38,7 @@ urlpatterns = [
     
     path('staff/', views.manage_staff, name='manage_staff'),
     path('staff/add/', views.add_staff, name='add_staff'),
+    path('staff/toggle/<int:pk>/', views.toggle_staff_active, name='toggle_staff_active'),
 
     # --- 5. STAFF PANELS ---
     path('staff-panel/', views.staff_dashboard, name='staff_dashboard'),
@@ -56,6 +60,7 @@ urlpatterns = [
     # FIX: Isse wapas 'cart/detail/' kar diya taaki browser confuse na ho
     path('cart/detail/', views.cart_detail, name='cart_detail'),
     
+    path('cart/remove/<int:item_id>/', views.cart_remove_item, name='cart_remove_item'),
     path('cart/increase/<str:item_id>/', views.increase_quantity, name='increase_quantity'),
     path('cart/decrease/<str:item_id>/', views.decrease_quantity, name='decrease_quantity'),
     
@@ -63,6 +68,7 @@ urlpatterns = [
     path('order/success/<str:order_id>/', views.order_success, name='order_success'),
     # NEW URL
     path('order/status/<str:order_id>/', views.order_status, name='order_status'),
+    path('order/request-bill/<str:order_id>/', views.request_bill, name='request_bill'),
 
 
     # --- 7. RAZORPAY PAYMENT URLS (Ye Missing Tha) ---

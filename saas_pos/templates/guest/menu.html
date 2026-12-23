@@ -1,118 +1,118 @@
-{% extends 'base.html' %} {% load static %} {% block content %}
-<div class="max-w-4xl mx-auto p-4 pb-24">
-  <div
-    class="bg-white rounded-xl shadow-sm p-4 mb-4 flex items-center justify-between sticky top-0 z-10"
-  >
-    <div>
-      <h1 class="text-xl font-bold text-gray-800">{{ restaurant.name }}</h1>
-      <p class="text-xs text-gray-500">Table: {{ table.table_number }}</p>
-    </div>
-    <div class="bg-gray-100 p-2 rounded-full">
-      <span class="text-xs font-bold text-gray-600 px-2"> MENU </span>
-    </div>
-  </div>
-
-  {% for category in categories %}
-  <div class="mb-6">
-    <h2
-      class="text-lg font-bold text-gray-700 mb-3 border-l-4 border-blue-500 pl-3"
-    >
-      {{ category.name }}
-    </h2>
-
-    <div class="grid grid-cols-1 gap-4">
-      {% for item in category.items.all %}
-      <div
-        class="bg-white rounded-lg shadow-sm p-3 flex flex-row h-32 relative overflow-hidden"
-      >
-        <div
-          class="w-28 flex-shrink-0 bg-gray-200 rounded-md overflow-hidden mr-3"
-        >
-          {% if item.image %}
-          <img
-            src="{{ item.image.url }}"
-            class="w-full h-full object-cover"
-            alt="{{ item.name }}"
-          />
-          {% else %}
-          <div
-            class="w-full h-full flex items-center justify-center text-gray-400"
-          >
-            <i class="fas fa-utensils"></i>
-          </div>
-          {% endif %}
-        </div>
-
-        <div class="flex-1 flex flex-col justify-between py-1">
-          <div>
-            <div class="flex justify-between items-start">
-              <h3 class="font-bold text-gray-800 leading-tight">
-                {{ item.name }}
-              </h3>
-              {% if item.is_veg %}
-              <span
-                class="text-[10px] border border-green-600 text-green-600 px-1 rounded ml-1"
-                >VEG</span
-              >
-              {% else %}
-              <span
-                class="text-[10px] border border-red-600 text-red-600 px-1 rounded ml-1"
-                >NON-VEG</span
-              >
-              {% endif %}
-            </div>
-            <p class="text-xs text-gray-500 line-clamp-2 mt-1">
-              {{ item.description }}
-            </p>
-          </div>
-
-          <div class="flex items-center justify-between mt-2">
-            <span class="font-bold text-gray-900">₹{{ item.price }}</span>
-
-            <div class="w-24">
-              {% if not item.is_available %}
-              <span class="block w-full text-center bg-gray-100 border border-gray-300 text-gray-400 font-bold py-1.5 rounded-lg text-xs">SOLD OUT</span>
-              {% elif item.addon_groups.exists %}
-              <a
-                href="{% url 'item_customize' item.pk %}"
-                class="block w-full text-center bg-orange-50 border border-orange-500 text-orange-600 font-bold py-1.5 rounded-lg text-xs shadow-sm active:scale-95 transition"
-              >
-                CUSTOMIZE
-              </a>
-              {% else %}
-              <a
-                href="{% url 'add_to_cart' item.pk %}"
-                class="block w-full text-center bg-white border border-green-600 text-green-600 font-bold py-1.5 rounded-lg text-xs shadow-sm active:scale-95 transition hover:bg-green-50"
-              >
-                ADD +
-              </a>
-              {% endif %}
-            </div>
-          </div>
-        </div>
-      </div>
-      {% endfor %}
+{% extends 'guest/_layout.html' %}
+{% block title %}{{ restaurant.name }} · Menu{% endblock %}
+{% block guest %}
+{# ---------- Storefront header ---------- #}
+<header class="relative overflow-hidden bg-stone-900 px-5 pb-6 pt-7 text-white">
+  <div class="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-brand-600/40 blur-3xl"></div>
+  <div class="pointer-events-none absolute -bottom-20 -left-10 size-48 rounded-full bg-amber-500/25 blur-3xl"></div>
+  <div class="relative flex items-center gap-4">
+    {% if restaurant.logo %}
+      <img src="{{ restaurant.logo.url }}" alt="" class="size-14 rounded-2xl object-cover ring-2 ring-white/20" />
+    {% else %}
+      <span class="grid size-14 place-items-center rounded-2xl bg-brand-600 font-display text-2xl font-bold">{{ restaurant.name|first }}</span>
+    {% endif %}
+    <div class="min-w-0">
+      <h1 class="font-display text-[26px] font-bold leading-tight">{{ restaurant.name }}</h1>
+      {% if restaurant.address %}<p class="flex items-center gap-1 truncate text-xs text-stone-400">{% icon 'map-pin' 'size-3.5 shrink-0' %}<span class="truncate">{{ restaurant.address }}</span></p>{% endif %}
     </div>
   </div>
-  {% endfor %} {% if total_items > 0 %}
-  <div class="fixed bottom-4 left-4 right-4 z-50">
-    <a
-      href="{% url 'cart_detail' %}"
-      class="bg-green-600 text-white p-3 rounded-xl shadow-lg flex justify-between items-center animate-bounce-slow"
-    >
-      <div class="flex flex-col pl-2">
-        <span class="text-xs font-medium uppercase text-green-200"
-          >{{ total_items }} ITEMS</span
-        >
-        <span class="font-bold text-lg">₹{{ total_price|floatformat:2 }}</span>
-      </div>
-      <div class="font-bold flex items-center pr-2">
-        View Cart <i class="fas fa-chevron-right ml-2 text-sm"></i>
-      </div>
-    </a>
+  <div class="relative mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold">
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-stone-900">{% icon 'utensils' 'size-3.5 text-brand-600' %}Table {{ table.table_number }}</span>
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">{% icon 'smartphone' 'size-3.5' %}Order from your phone</span>
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/15">{% icon 'wallet' 'size-3.5' %}Pay at the end</span>
   </div>
-  {% endif %}
+</header>
 
-  <div class="h-12"></div>
+{% if open_order %}
+  <a href="{% url 'order_status' open_order.order_id %}" class="mx-4 -mt-3 relative z-10 flex items-center gap-3 rounded-2xl bg-white p-3 shadow-lift ring-1 ring-stone-900/5">
+    <span class="grid size-10 place-items-center rounded-xl bg-amber-50 text-amber-600">{% icon 'flame' %}</span>
+    <span class="min-w-0 flex-1"><span class="block text-sm font-bold">Your order is with the kitchen</span><span class="block text-xs text-stone-500">Track it or ask for the bill</span></span>
+    {% icon 'chevron-right' 'size-5 text-stone-400' %}
+  </a>
+{% endif %}
+
+{# ---------- Sticky search + categories ---------- #}
+<div class="sticky top-0 z-20 bg-cream/95 pt-3 backdrop-blur">
+  <div class="flex items-center gap-2 px-4">
+    <label class="relative flex-1">
+      <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400">{% icon 'search' 'size-[18px]' %}</span>
+      <input id="menu-search" type="search" placeholder="Search dishes" class="input !h-11 !rounded-full pl-10" autocomplete="off" />
+    </label>
+    <label class="chip !h-11 has-[:checked]:!bg-emerald-50 has-[:checked]:!text-emerald-800 has-[:checked]:!ring-emerald-600">
+      <input id="veg-only" type="checkbox" class="sr-only" />{% food_mark True 'size-3.5' %}Veg
+    </label>
+  </div>
+  <nav class="scrollbar-none mt-3 flex gap-2 overflow-x-auto px-4 pb-3" aria-label="Menu sections">
+    {% for category in categories %}
+      <a href="#cat-{{ category.pk }}" data-cat-link class="chip {% if forloop.first %}active{% endif %}">{{ category.name }}</a>
+    {% endfor %}
+  </nav>
 </div>
+
+{# ---------- Menu ---------- #}
+<main class="px-4 pb-36">
+  {% for category in categories %}
+    <section id="cat-{{ category.pk }}" data-cat class="scroll-mt-32 pt-5">
+      <h2 class="mb-1 flex items-baseline gap-2 font-display text-[22px] font-bold">{{ category.name }} <span class="font-sans text-sm font-semibold text-stone-400">{{ category.items.all|length }}</span></h2>
+      <div class="divide-y divide-stone-200/70">
+        {% for item in category.items.all %}
+          {% with q=cart_summary.qty|get_item:item.pk custom=item.addon_groups.all %}
+          <article data-item="{{ item.pk }}" data-name="{{ item.name|lower }} {{ item.description|lower }}" data-veg="{% if item.is_veg %}1{% else %}0{% endif %}" class="flex gap-4 py-5 {% if not item.is_available %}opacity-55{% endif %}">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">{% food_mark item.is_veg 'size-4' %}{% if not item.is_available %}<span class="badge badge-gray">Sold out</span>{% endif %}</div>
+              <h3 class="mt-1.5 text-[16px] font-bold leading-snug">{{ item.name }}</h3>
+              <p class="mt-0.5 font-semibold tabular-nums">{{ item.price|inr }}</p>
+              {% if item.description %}<p class="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-stone-500">{{ item.description }}</p>{% endif %}
+              {% if custom %}<p class="mt-1.5 text-[11px] font-semibold text-brand-700">Customisable</p>{% endif %}
+            </div>
+            <div class="relative w-[118px] shrink-0 {% if not item.image %}self-center{% endif %}">
+              {% if item.image %}
+                <img src="{{ item.image.url }}" alt="{{ item.name }}" loading="lazy" decoding="async" class="aspect-square w-full rounded-2xl object-cover ring-1 ring-stone-900/5" />
+              {% endif %}
+              <div class="{% if item.image %}absolute inset-x-2 -bottom-3{% endif %}">
+                {% if not item.is_available %}
+                  <span class="btn btn-sm btn-block bg-stone-100 text-stone-400 shadow-sm">Sold out</span>
+                {% elif custom %}
+                  <button type="button" data-sheet-url="{% url 'item_customize' item.pk %}" class="btn btn-sm btn-block bg-white text-brand-700 font-extrabold shadow-soft ring-1 ring-brand-200 hover:bg-brand-50">
+                    <span data-when-empty {% if q %}hidden{% endif %}>ADD <span class="text-brand-400">+</span></span>
+                    <span data-when-added {% if not q %}hidden{% endif %}><span data-qty>{{ q }}</span> added · +</span>
+                  </button>
+                {% else %}
+                  <a href="{% url 'add_to_cart' item.pk %}" data-cart-add data-msg="Added {{ item.name }}" data-when-empty {% if q %}hidden{% endif %} class="btn btn-sm btn-block bg-white text-brand-700 font-extrabold shadow-soft ring-1 ring-brand-200 hover:bg-brand-50">ADD <span class="text-brand-400">+</span></a>
+                  <div data-when-added {% if not q %}hidden{% endif %} class="flex h-9 items-center justify-between overflow-hidden rounded-lg bg-brand-600 text-white shadow-soft">
+                    <a href="{% url 'cart_remove_item' item.pk %}" data-cart-add class="grid h-full w-9 place-items-center hover:bg-brand-700" aria-label="Remove one">{% icon 'minus' 'size-4' '2.5' %}</a>
+                    <span data-qty class="text-sm font-extrabold tabular-nums">{{ q|default:0 }}</span>
+                    <a href="{% url 'add_to_cart' item.pk %}" data-cart-add class="grid h-full w-9 place-items-center hover:bg-brand-700" aria-label="Add one">{% icon 'plus' 'size-4' '2.5' %}</a>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          </article>
+          {% endwith %}
+        {% endfor %}
+      </div>
+    </section>
+  {% empty %}
+    <div class="empty"><div class="empty-icon">{% icon 'utensils-crossed' 'size-6' %}</div><p class="font-semibold text-stone-700">The menu is being prepared</p><p class="text-sm">Please ask your server for help.</p></div>
+  {% endfor %}
+  <div id="menu-empty" hidden class="empty"><div class="empty-icon">{% icon 'search' 'size-6' %}</div><p class="font-semibold text-stone-700">No dishes match</p><p class="text-sm">Try another search or turn off the veg filter.</p></div>
+  <p class="mt-10 text-center text-xs text-stone-400">Prices exclude 5% GST · Powered by {{ BRAND_NAME }}</p>
+</main>
+
+{# ---------- Cart bar ---------- #}
+<div data-cart-bar {% if not cart_summary.count %}hidden{% endif %} class="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-xl px-4 pb-4 safe-bottom">
+  <a href="{% url 'cart_detail' %}" class="flex h-16 items-center gap-3 rounded-2xl bg-emerald-600 px-4 text-white shadow-lift active:scale-[0.99] transition">
+    <span class="grid size-9 place-items-center rounded-xl bg-white/15">{% icon 'shopping-bag' 'size-5' %}</span>
+    <span class="flex-1 leading-tight">
+      <span class="block text-xs font-semibold text-emerald-100"><span data-cart-count class="inline-block">{{ cart_summary.count }}</span> item(s) added</span>
+      <span class="block text-lg font-extrabold tabular-nums"><span data-cart-total>{{ cart_summary.total_display }}</span> <span class="text-xs font-semibold text-emerald-100">+ GST</span></span>
+    </span>
+    <span class="flex items-center gap-1 font-bold">View order {% icon 'chevron-right' 'size-5' %}</span>
+  </a>
+</div>
+
+{# ---------- Customize sheet ---------- #}
+<dialog id="sheet" class="sheet" aria-label="Customize dish">
+  <div data-sheet-body></div>
+</dialog>
 {% endblock %}

@@ -1,210 +1,128 @@
 {% extends 'base.html' %}
-
+{% block title %}Overview · {{ restaurant.name }}{% endblock %}
 {% block content %}
-  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+<div class="page-head">
+  <div>
+    <p class="text-sm font-semibold text-brand-700">{% now "l, j F" %}</p>
+    <h1 class="page-title">{{ greeting }}, {{ user.first_name|default:user.username }}</h1>
+  </div>
+  <div class="flex gap-2">
+    <a href="{% url 'kitchen_dashboard' %}" class="btn btn-outline">{% icon 'chef-hat' 'size-[18px]' %}<span class="hidden sm:inline">Kitchen display</span><span class="sm:hidden">Kitchen</span></a>
+    <a href="{% url 'waiter_dashboard' %}" class="btn btn-primary">{% icon 'concierge-bell' 'size-[18px]' %}Floor</a>
+  </div>
+</div>
 
-  <div class="container mx-auto pb-12">
-    <div class="flex flex-col md:flex-row justify-between items-center mb-10 bg-white p-6 rounded-2xl shadow-sm border border-gray-100" data-aos="fade-down">
-      <div class="flex items-center">
-        {% if restaurant.logo %}
-          <img src="{{ restaurant.logo.url }}" class="h-16 w-16 rounded-xl object-cover border-2 border-gray-200 mr-4" />
-        {% else %}
-          <div class="h-16 w-16 bg-gradient-to-br from-indigo-600 to-purple-600 text-white rounded-xl flex items-center justify-center text-3xl font-bold mr-4 shadow-lg">{{ restaurant.name|first }}</div>
-        {% endif %}
-        <div>
-          <h1 class="text-3xl font-extrabold text-gray-800">{{ restaurant.name }}</h1>
-          <p class="text-gray-500 text-sm flex items-center mt-1">
-            <span class="bg-green-100 text-green-700 px-2 py-0.5 rounded text-xs font-bold mr-2">OPEN</span>
-            <i class="fas fa-map-marker-alt mr-1 text-red-400"></i> {{ restaurant.address }}
-          </p>
-        </div>
-      </div>
-
-      <div class="flex gap-3 mt-4 md:mt-0">
-        <a href="{% url 'restaurant_settings' %}" class="bg-gray-100 text-gray-700 px-5 py-3 rounded-xl font-bold hover:bg-gray-200 transition"><i class="fas fa-cog"></i> Settings</a>
-        <div class="bg-indigo-50 text-indigo-700 px-5 py-3 rounded-xl font-bold border border-indigo-100 flex flex-col items-center justify-center leading-tight">
-          <span class="text-xs uppercase tracking-wide">Operations</span>
-          <span class="text-lg">{{ operational_days }} Days</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-      <div class="bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl p-5 text-white shadow-lg transform hover:-translate-y-1 transition" data-aos="fade-up" data-aos-delay="100">
-        <p class="text-green-100 text-xs font-bold uppercase tracking-wider mb-1">Today's Revenue</p>
-        <div class="flex justify-between items-end">
-          <h2 class="text-3xl font-extrabold">₹{{ today_revenue|floatformat:'0g' }}</h2>
-          <i class="fas fa-chart-line text-3xl opacity-30"></i>
-        </div>
-      </div>
-
-      <div class="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-2xl p-5 text-white shadow-lg transform hover:-translate-y-1 transition" data-aos="fade-up" data-aos-delay="200">
-        <p class="text-blue-100 text-xs font-bold uppercase tracking-wider mb-1">Today's Orders</p>
-        <div class="flex justify-between items-end">
-          <h2 class="text-3xl font-extrabold">{{ today_orders_count }}</h2>
-          <i class="fas fa-shopping-bag text-3xl opacity-30"></i>
-        </div>
-      </div>
-
-      <div class="bg-gradient-to-br from-orange-500 to-red-500 rounded-2xl p-5 text-white shadow-lg transform hover:-translate-y-1 transition" data-aos="fade-up" data-aos-delay="300">
-        <p class="text-orange-100 text-xs font-bold uppercase tracking-wider mb-1">Kitchen Pending</p>
-        <div class="flex justify-between items-end">
-          <h2 class="text-3xl font-extrabold">{{ pending_orders }}</h2>
-          <i class="fas fa-fire text-3xl opacity-30 animate-pulse"></i>
-        </div>
-      </div>
-
-      <div class="bg-gradient-to-br from-purple-500 to-pink-600 rounded-2xl p-5 text-white shadow-lg transform hover:-translate-y-1 transition" data-aos="fade-up" data-aos-delay="400">
-        <p class="text-purple-100 text-xs font-bold uppercase tracking-wider mb-1">Avg. Order Value</p>
-        <div class="flex justify-between items-end">
-          <h2 class="text-3xl font-extrabold">₹{{ avg_order_value|floatformat:'0g' }}</h2>
-          <i class="fas fa-receipt text-3xl opacity-30"></i>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-      <div class="lg:col-span-2 space-y-8">
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6" data-aos="fade-right">
-          <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center"><i class="fas fa-users text-blue-600 mr-2"></i> Team Composition</h3>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="flex items-center p-4 bg-purple-50 rounded-xl border border-purple-100">
-              <div class="bg-purple-200 p-3 rounded-full text-purple-700 mr-3">
-                <i class="fas fa-user-tie"></i>
-              </div>
-              <div>
-                <p class="text-xs text-purple-600 font-bold uppercase">Managers</p>
-                <p class="text-xl font-bold text-gray-800">{{ total_managers }}</p>
-              </div>
-            </div>
-            <div class="flex items-center p-4 bg-green-50 rounded-xl border border-green-100">
-              <div class="bg-green-200 p-3 rounded-full text-green-700 mr-3">
-                <i class="fas fa-concierge-bell"></i>
-              </div>
-              <div>
-                <p class="text-xs text-green-600 font-bold uppercase">Waiters</p>
-                <p class="text-xl font-bold text-gray-800">{{ total_waiters }}</p>
-              </div>
-            </div>
-            <div class="flex items-center p-4 bg-orange-50 rounded-xl border border-orange-100">
-              <div class="bg-orange-200 p-3 rounded-full text-orange-700 mr-3">
-                <i class="fas fa-hat-chef"></i>
-              </div>
-              <div>
-                <p class="text-xs text-orange-600 font-bold uppercase">Kitchen</p>
-                <p class="text-xl font-bold text-gray-800">{{ total_kitchen }}</p>
-              </div>
-            </div>
-          </div>
-          <div class="mt-4 text-right">
-            <a href="{% url 'manage_staff' %}" class="text-sm text-blue-600 font-bold hover:underline">Manage All Staff &rarr;</a>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden" data-aos="fade-up">
-          <div class="bg-gray-50 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-            <h3 class="font-bold text-gray-700">📋 Recent Orders</h3>
-            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded font-bold animate-pulse">● Live</span>
-          </div>
-          <table class="w-full text-left">
-            <tbody class="divide-y divide-gray-100 text-sm">
-              {% for order in recent_orders %}
-                <tr class="hover:bg-gray-50 transition">
-                  <td class="px-6 py-4 font-mono font-bold text-blue-600">#{{ order.order_id }}</td>
-                  <td class="px-6 py-4 font-bold text-gray-800">T-{{ order.table.table_number }}</td>
-                  <td class="px-6 py-4 text-green-600 font-bold">₹{{ order.total_amount|floatformat:'2g' }}</td>
-                  <td class="px-6 py-4">
-                    <span class="px-2 py-1 rounded text-xs font-bold
-                                {% if order.status == 'COMPLETED' %}
-                        bg-gray-200 text-gray-700
-
-                      {% elif order.status == 'SERVED' %}
-                        bg-blue-100 text-blue-700
-
-                      {% elif order.status == 'READY' %}
-                        bg-green-100 text-green-700
-
-                      {% else %}
-                        bg-yellow-100 text-yellow-700
-                      {% endif %}">
-                      {{ order.get_status_display }}
-                    </span>
-                  </td>
-                  <td class="px-6 py-4 text-gray-500">{{ order.created_at|date:'h:i A' }}</td>
-                </tr>
-              {% empty %}
-                <tr>
-                  <td colspan="5" class="px-6 py-8 text-center text-gray-400">No orders today yet.</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="space-y-8">
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6" data-aos="fade-left">
-          <h3 class="font-bold text-gray-800 mb-1 flex justify-between items-center">
-            <span>📈 Last 7 Days</span>
-            <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">₹{{ week_total|floatformat:'0g' }}</span>
-          </h3>
-          <p class="text-xs text-gray-400 mb-4">Paid revenue per day</p>
-          <div class="flex items-end justify-between h-32 gap-2">
-            {% for d in week_revenue %}
-              <div class="flex-1 flex flex-col items-center justify-end h-full" title="₹{{ d.amount|floatformat:'0g' }}">
-                <div class="w-full rounded-t-md {% if forloop.last %}bg-green-500{% else %}bg-green-200{% endif %}" style="height: {{ d.pct }}%"></div>
-                <span class="text-[10px] text-gray-500 mt-1">{{ d.label }}</span>
-              </div>
-            {% endfor %}
-          </div>
-          <h4 class="font-bold text-gray-800 mt-6 mb-3 text-sm">🔥 Top Sellers (7 days)</h4>
-          <ul class="space-y-2">
-            {% for t in top_items %}
-              <li class="flex justify-between text-sm">
-                <span class="text-gray-700">{{ forloop.counter }}. {{ t.food_item__name }}</span>
-                <span class="font-bold text-gray-800">{{ t.qty }} sold</span>
-              </li>
-            {% empty %}
-              <li class="text-sm text-gray-400">No sales yet.</li>
-            {% endfor %}
-          </ul>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6" data-aos="fade-left" data-aos-delay="100">
-          <h3 class="font-bold text-gray-800 mb-4">⚡ Quick Actions</h3>
-          <div class="grid grid-cols-2 gap-4">
-            <a href="{% url 'manage_menu' %}" class="bg-orange-50 text-orange-700 p-4 rounded-xl text-center hover:bg-orange-100 transition">
-              <i class="fas fa-utensils text-2xl mb-2"></i>
-              <p class="text-xs font-bold">Menu</p>
-            </a>
-            <a href="{% url 'manage_tables' %}" class="bg-blue-50 text-blue-700 p-4 rounded-xl text-center hover:bg-blue-100 transition">
-              <i class="fas fa-qrcode text-2xl mb-2"></i>
-              <p class="text-xs font-bold">Tables</p>
-            </a>
-            <a href="{% url 'manage_staff' %}" class="bg-green-50 text-green-700 p-4 rounded-xl text-center hover:bg-green-100 transition">
-              <i class="fas fa-users text-2xl mb-2"></i>
-              <p class="text-xs font-bold">Staff</p>
-            </a>
-            <a href="{% url 'manage_addons' %}" class="bg-purple-50 text-purple-700 p-4 rounded-xl text-center hover:bg-purple-100 transition">
-              <i class="fas fa-layer-group text-2xl mb-2"></i>
-              <p class="text-xs font-bold">Add-ons</p>
-            </a>
-            <a href="{% url 'kitchen_dashboard' %}" class="bg-red-50 text-red-700 p-4 rounded-xl text-center hover:bg-red-100 transition">
-              <i class="fas fa-fire text-2xl mb-2"></i>
-              <p class="text-xs font-bold">Kitchen Display</p>
-            </a>
-            <a href="{% url 'waiter_dashboard' %}" class="bg-sky-50 text-sky-700 p-4 rounded-xl text-center hover:bg-sky-100 transition">
-              <i class="fas fa-cash-register text-2xl mb-2"></i>
-              <p class="text-xs font-bold">Billing</p>
-            </a>
-          </div>
-        </div>
-      </div>
+{% if not setup_done %}
+<section class="card mb-6 overflow-hidden">
+  <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+    <div class="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-50 text-brand-600">{% icon 'rocket' 'size-6' %}</div>
+    <div class="flex-1">
+      <h2 class="font-bold">Get {{ restaurant.name }} ready for guests</h2>
+      <p class="text-sm text-stone-500">Four quick steps, then guests can scan and order.</p>
     </div>
   </div>
+  <div class="grid grid-cols-1 gap-px bg-stone-100 sm:grid-cols-4">
+    {% for c in checklist %}
+      <a href="{{ c.url }}" class="flex items-center gap-3 bg-white px-5 py-3.5 text-sm font-semibold hover:bg-stone-50 {% if c.done %}text-stone-400{% endif %}">
+        {% if c.done %}<span class="grid size-6 shrink-0 place-items-center rounded-full bg-emerald-500 text-white">{% icon 'check' 'size-3.5' '3' %}</span>{% else %}<span class="grid size-6 shrink-0 place-items-center rounded-full ring-2 ring-stone-300 text-xs text-stone-500">{{ forloop.counter }}</span>{% endif %}
+        <span class="{% if c.done %}line-through{% endif %}">{{ c.label }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 
-  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-  <script>
-    AOS.init({ once: true, duration: 800 })
-  </script>
+<div id="live-dash" data-live="20">
+  <section class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    <div class="col-span-2 lg:col-span-1 flex flex-col gap-1 rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 p-4 sm:p-5 text-white shadow-lift">
+      <span class="text-xs font-semibold text-brand-100">Revenue today</span>
+      <span class="text-3xl sm:text-[32px] font-extrabold tracking-tight tabular-nums">{{ today_revenue|inr }}</span>
+      <span class="text-xs text-brand-100">
+        {% if revenue_delta is not None %}
+          <span class="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 font-semibold text-white">{% if revenue_delta >= 0 %}{% icon 'trending-up' 'size-3.5' %}+{% else %}{% icon 'trending-down' 'size-3.5' %}{% endif %}{{ revenue_delta }}%</span> vs yesterday
+        {% else %}Paid orders only{% endif %}
+      </span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label flex items-center gap-1.5">{% icon 'receipt' 'size-4 text-stone-400' %}Orders today</span>
+      <span class="kpi-value">{{ today_orders_count }}</span>
+    </div>
+    <div class="kpi">
+      <span class="kpi-label flex items-center gap-1.5">{% icon 'indian-rupee' 'size-4 text-stone-400' %}Avg. bill</span>
+      <span class="kpi-value">{{ avg_order_value|inr }}</span>
+    </div>
+    <div class="kpi col-span-2 lg:col-span-1">
+      <span class="kpi-label flex items-center gap-1.5">{% icon 'flame' 'size-4 text-stone-400' %}In the kitchen</span>
+      <span class="flex items-baseline gap-2"><span class="kpi-value">{{ pending_orders }}</span><span class="text-sm text-stone-500">tickets · {{ live_count }} table{{ live_count|pluralize }} seated</span></span>
+    </div>
+  </section>
+
+  <div class="mt-6 grid gap-6 lg:grid-cols-5">
+    <section class="card lg:col-span-3">
+      <div class="card-header">
+        <h2 class="card-title flex items-center gap-2"><span class="relative flex size-2"><span class="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span></span>Live tables</h2>
+        <a href="{% url 'waiter_dashboard' %}" class="text-sm font-semibold text-brand-700 hover:underline">Open floor</a>
+      </div>
+      <ul class="mt-3 divide-y divide-stone-100">
+        {% for o in live_orders %}
+          <li>
+            <a href="{% url 'generate_bill' o.order_id %}" class="flex items-center gap-3 px-4 sm:px-5 py-3 hover:bg-stone-50">
+              <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-paper text-sm font-extrabold">{{ o.table.table_number|default:"—" }}</span>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">{% status_badge o.status %}{% if o.bill_requested %}<span class="badge badge-brand">{% icon 'bell-ring' 'size-3' %}Bill asked</span>{% endif %}</div>
+                <p class="mt-1 text-xs text-stone-500">#{{ o.order_id }} · seated <span data-since="{{ o.created_at|date:'c' }}"></span></p>
+              </div>
+              <span class="font-bold tabular-nums">{{ o.total_amount|inr }}</span>
+              {% icon 'chevron-right' 'size-4 text-stone-300' %}
+            </a>
+          </li>
+        {% empty %}
+          <li class="empty"><div class="empty-icon">{% icon 'utensils-crossed' 'size-6' %}</div><p class="font-semibold text-stone-700">No tables seated right now</p><p class="text-sm">New orders appear here as guests scan and order.</p></li>
+        {% endfor %}
+      </ul>
+    </section>
+
+    <section class="card lg:col-span-2">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Last 7 days</h2>
+          <p class="text-xs text-stone-500">Paid revenue</p>
+        </div>
+        <span class="text-lg font-extrabold tabular-nums">{{ week_total|inr }}</span>
+      </div>
+      <div class="flex h-40 items-end gap-2 px-5 pt-4" role="img" aria-label="Revenue for the last 7 days">
+        {% for d in week %}
+          <div class="group flex h-full flex-1 flex-col items-center justify-end gap-1.5" title="{{ d.date|date:'D j M' }}: {{ d.amount|inr }}">
+            <div class="w-full rounded-lg {% if forloop.last %}bg-brand-500{% else %}bg-brand-200 group-hover:bg-brand-300{% endif %} transition" style="height: {{ d.pct }}%"></div>
+            <span class="text-[11px] font-semibold {% if forloop.last %}text-stone-900{% else %}text-stone-400{% endif %}">{% if forloop.last %}Today{% else %}{{ d.label }}{% endif %}</span>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="divider mx-5 mt-5"></div>
+      <div class="p-5 pt-4">
+        <h3 class="eyebrow mb-3">Top sellers this week</h3>
+        <ul class="space-y-3">
+          {% for t in top_items %}
+            <li>
+              <div class="mb-1 flex items-center justify-between gap-2 text-sm">
+                <span class="flex min-w-0 items-center gap-2">{% food_mark t.food_item__is_veg 'size-3.5' %}<span class="truncate font-semibold">{{ t.food_item__name }}</span></span>
+                <span class="shrink-0 text-stone-500 tabular-nums">{{ t.qty }} sold</span>
+              </div>
+              <div class="h-1.5 rounded-full bg-stone-100"><div class="h-full rounded-full bg-amber-400" style="width: {% widthratio t.qty top_max 100 %}%"></div></div>
+            </li>
+          {% empty %}
+            <li class="text-sm text-stone-500">Sales will show up here once orders come in.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>
+
+<section class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+  <a href="{% url 'manage_menu' %}" class="card card-pad flex items-center gap-3 transition hover:shadow-lift"><span class="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-600">{% icon 'utensils' %}</span><span><span class="block text-sm font-bold">Menu</span><span class="block text-xs text-stone-500">Items & sold-out</span></span></a>
+  <a href="{% url 'manage_tables' %}" class="card card-pad flex items-center gap-3 transition hover:shadow-lift"><span class="grid size-10 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-600">{% icon 'qr-code' %}</span><span><span class="block text-sm font-bold">Tables & QR</span><span class="block text-xs text-stone-500">Print table cards</span></span></a>
+  <a href="{% url 'manage_staff' %}" class="card card-pad flex items-center gap-3 transition hover:shadow-lift"><span class="grid size-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">{% icon 'users' %}</span><span><span class="block text-sm font-bold">Staff</span><span class="block text-xs text-stone-500">{{ staff_count }} active</span></span></a>
+  <a href="{% url 'restaurant_settings' %}" class="card card-pad flex items-center gap-3 transition hover:shadow-lift"><span class="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-50 text-violet-600">{% icon 'settings' %}</span><span><span class="block text-sm font-bold">Settings</span><span class="block text-xs text-stone-500">UPI, logo, payments</span></span></a>
+</section>
 {% endblock %}

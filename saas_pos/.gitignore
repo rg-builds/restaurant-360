@@ -27,3 +27,4 @@ db.sqlite3
 # Media Uploads
 media/
 staticfiles/
+node_modules

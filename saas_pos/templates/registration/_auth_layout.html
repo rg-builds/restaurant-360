@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block font_extra %}family=Fraunces:opsz,wght@9..144,600;9..144,700&{% endblock %}
+{% block shell %}
+<div class="grid min-h-dvh lg:grid-cols-2">
+  <aside class="relative hidden overflow-hidden bg-stone-900 p-12 text-white lg:flex lg:flex-col">
+    <div class="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-brand-600/40 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 -left-16 size-80 rounded-full bg-amber-500/20 blur-3xl"></div>
+    <a href="{% url 'landing' %}" class="relative flex items-center gap-2.5">
+      <span class="grid size-10 place-items-center rounded-xl bg-brand-600">{% icon 'utensils' 'size-5' %}</span>
+      <span class="text-lg font-extrabold">{{ BRAND_NAME }}</span>
+    </a>
+    <div class="relative mt-auto max-w-md">
+      <h2 class="font-display text-[44px] font-bold leading-[1.05]">Your whole restaurant, <span class="text-brand-400">one phone away.</span></h2>
+      <ul class="mt-8 space-y-4 text-stone-300">
+        <li class="flex gap-3">{% icon 'scan-qr-code' 'size-5 mt-0.5 shrink-0 text-brand-400' %}<span><b class="text-white">QR table ordering.</b> Guests order from their phone, no app download.</span></li>
+        <li class="flex gap-3">{% icon 'chef-hat' 'size-5 mt-0.5 shrink-0 text-brand-400' %}<span><b class="text-white">Kitchen display.</b> Tickets with timers instead of paper slips.</span></li>
+        <li class="flex gap-3">{% icon 'indian-rupee' 'size-5 mt-0.5 shrink-0 text-brand-400' %}<span><b class="text-white">UPI billing.</b> Amount-filled QR, cash, or card, then a receipt in a tap.</span></li>
+      </ul>
+    </div>
+    <p class="relative mt-12 text-xs text-stone-500">© {% now "Y" %} {{ BRAND_NAME }}</p>
+  </aside>
+  <main class="flex flex-col px-5 py-8 sm:px-10">
+    <a href="{% url 'landing' %}" class="flex items-center gap-2 lg:hidden">
+      <span class="grid size-9 place-items-center rounded-xl bg-brand-600 text-white">{% icon 'utensils' 'size-5' %}</span>
+      <span class="font-extrabold">{{ BRAND_NAME }}</span>
+    </a>
+    <div class="mx-auto my-auto w-full max-w-sm py-8">
+      {% block auth %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

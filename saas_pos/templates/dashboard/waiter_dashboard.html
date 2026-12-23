@@ -1,85 +1,75 @@
 {% extends 'base.html' %}
-
+{% block title %}Floor · {{ restaurant.name }}{% endblock %}
 {% block content %}
-  <div class="flex justify-between items-center mb-6">
-    <h1 class="text-2xl font-bold text-gray-800">🤵 Waiter Dashboard (Active Tables)</h1>
-    <a href="{% url 'waiter_dashboard' %}" class="bg-blue-600 text-white px-4 py-2 rounded"><i class="fas fa-sync"></i> Refresh</a>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Floor</h1>
+    <p class="page-sub">{{ orders|length }} table{{ orders|length|pluralize }} seated · {{ free_tables }} free</p>
   </div>
+</div>
 
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-    {% for order in orders %}
-      <div class="bg-white rounded-lg shadow-lg border-t-4 border-blue-500 p-4">
-        <div class="flex justify-between items-center mb-4">
-          <h2 class="text-3xl font-bold text-gray-800">Table {{ order.table.table_number }}</h2>
-          <span class="px-3 py-1 rounded-full text-sm font-bold 
-                {% if order.status == 'READY' %}
-              
-              
-              
-              bg-green-100 text-green-700
-
-
-
-            {% else %}
-              
-              
-              
-              bg-yellow-100 text-yellow-700
-
-
-
-            {% endif %}">
-            {{ order.get_status_display }}
-          </span>
+<div id="floor" data-live="10" class="space-y-6">
+  {% if ready_orders or bill_orders %}
+  <section>
+    <h2 class="eyebrow mb-2 flex items-center gap-2">{% icon 'bell-ring' 'size-4 text-brand-600' %}Needs you now</h2>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {% for o in ready_orders %}
+        <div class="card flex items-center gap-3 p-3 ring-2 !ring-emerald-500/50">
+          <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald-500 text-lg font-black text-white">{{ o.table.table_number }}</span>
+          <div class="min-w-0 flex-1">
+            <p class="font-bold">Food is ready</p>
+            <p class="truncate text-xs text-stone-500">{% for i in o.items.all %}{% if i.is_prepared %}{{ i.quantity }}× {{ i.food_item.name }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}</p>
+          </div>
+          <a data-action href="{% url 'update_order_status' o.order_id 'SERVED' %}" class="btn btn-success">{% icon 'hand-platter' 'size-[18px]' %}Served</a>
         </div>
+      {% endfor %}
+      {% for o in bill_orders %}
+        <a href="{% url 'generate_bill' o.order_id %}" class="card flex items-center gap-3 p-3 ring-2 !ring-brand-500/50">
+          <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-600 text-lg font-black text-white animate-pulse-ring">{{ o.table.table_number }}</span>
+          <div class="min-w-0 flex-1">
+            <p class="font-bold">Asked for the bill</p>
+            <p class="text-xs text-stone-500">{{ o.total_amount|inr2 }}</p>
+          </div>
+          <span class="btn btn-primary">{% icon 'receipt' 'size-[18px]' %}Bill</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 
-        <div class="space-y-1 mb-4 bg-gray-50 p-2 rounded max-h-60 overflow-y-auto border border-gray-200">
-          {% for item in order.items.all|dictsort:'created_at' %}
-            <div class="flex justify-between items-start text-sm border-b border-gray-200 pb-1 pt-1 last:border-0">
-              <div class="flex flex-col">
-                <div class="flex items-center">
-                  <span class="font-bold mr-2 text-gray-800">{{ item.quantity }}x</span>
-                  <span class="text-gray-900 font-bold">{{ item.food_item.name }}</span>
-                  {% if item.customizations %}
-                    <div class="text-xs text-gray-500 mt-1">
-                      {% for addon in item.customizations %}
-                        <span class="bg-gray-200 px-1 rounded mr-1">+ {{ addon }}</span>
-                      {% endfor %}
-                    </div>
-                  {% endif %}
-                </div>
-
-                <span class="text-[10px] text-gray-500">
-                  Ordered at: {{ item.created_at|date:'h:i A' }}
-                  {% if not item.is_prepared %}
-                    <span class="text-red-500 font-bold ml-1">(Preparing)</span>
-                  {% else %}
-                    <span class="text-green-600 font-bold ml-1">(Served)</span>
-                  {% endif %}
-                </span>
+  <section>
+    <h2 class="eyebrow mb-2">All seated tables</h2>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {% for o in orders %}
+        <a href="{% url 'generate_bill' o.order_id %}" class="card group flex flex-col p-4 transition hover:shadow-lift">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="grid size-12 place-items-center rounded-xl bg-paper text-lg font-black">{{ o.table.table_number }}</span>
+              <div>
+                <div class="flex flex-wrap items-center gap-1.5">{% status_badge o.status %}{% if o.bill_requested %}<span class="badge badge-brand">Bill asked</span>{% endif %}</div>
+                <p class="mt-1 text-xs text-stone-500">{{ o.item_count }} item{{ o.item_count|pluralize }} · seated <span data-since="{{ o.created_at|date:'c' }}"></span></p>
               </div>
-
-              <span class="font-bold text-gray-600 mt-1">₹{{ item.price }}</span>
             </div>
-          {% endfor %}
+            <span class="text-lg font-extrabold tabular-nums">{{ o.total_amount|inr }}</span>
+          </div>
+          <ul class="mt-3 space-y-1 border-t border-dashed border-stone-200 pt-3 text-sm">
+            {% for i in o.items.all|slice:":4" %}
+              <li class="flex items-center gap-2">
+                <span class="w-6 shrink-0 text-right font-bold tabular-nums text-stone-500">{{ i.quantity }}×</span>
+                <span class="min-w-0 flex-1 truncate">{{ i.food_item.name }}{% if i.customizations %} <span class="text-stone-400">· {{ i.customizations|join:", " }}</span>{% endif %}</span>
+                {% if i.is_prepared %}{% icon 'circle-check' 'size-4 text-emerald-500 shrink-0' %}{% else %}{% icon 'flame' 'size-4 text-amber-500 shrink-0' %}{% endif %}
+              </li>
+            {% endfor %}
+            {% if o.items.all|length > 4 %}<li class="pl-8 text-xs text-stone-400">+{{ o.items.all|length|add:"-4" }} more</li>{% endif %}
+          </ul>
+          <span class="btn btn-dark btn-block mt-4">{% icon 'receipt' 'size-[18px]' %}Bill & payment</span>
+        </a>
+      {% empty %}
+        <div class="card sm:col-span-2 xl:col-span-3">
+          <div class="empty"><div class="empty-icon">{% icon 'concierge-bell' 'size-6' %}</div><p class="font-semibold text-stone-700">No tables seated</p><p class="text-sm">When guests order from their table QR, the table shows up here.</p></div>
         </div>
-
-        <div class="flex justify-between items-center border-t pt-2 mb-4">
-          <span class="text-gray-500">Total Bill:</span>
-          <span class="text-2xl font-bold text-gray-800">₹{{ order.total_amount }}</span>
-        </div>
-
-        <a href="{% url 'generate_bill' order.order_id %}" class="block w-full bg-gray-900 text-white text-center py-3 rounded-lg font-bold hover:bg-gray-800 transition"><i class="fas fa-receipt"></i> Generate Bill / Collect Payment</a>
-      </div>
-    {% empty %}
-      <div class="col-span-3 text-center py-10 text-gray-400">
-        <i class="fas fa-chair text-4xl mb-2"></i>
-        <p>No active tables currently.</p>
-      </div>
-    {% endfor %}
-  </div>
-<script>
-  // Auto-refresh so new orders and "Ready" tables appear without tapping Refresh
-  setTimeout(function () { location.reload(); }, 15000);
-</script>
+      {% endfor %}
+    </div>
+  </section>
+</div>
 {% endblock %}

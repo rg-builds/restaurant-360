@@ -146,6 +146,8 @@ class Order(models.Model):
         ('READY', 'Ready'),
         ('SERVED', 'Served'),
         ('PAID', 'Paid'),
+        ('COMPLETED', 'Completed'),
+        ('CANCELLED', 'Cancelled'),
     )
     restaurant = models.ForeignKey(Restaurant, on_delete=models.CASCADE, related_name='orders')
     table = models.ForeignKey(Table, on_delete=models.SET_NULL, null=True, blank=True)
@@ -164,6 +166,10 @@ class Order(models.Model):
     
 
     updated_at = models.DateTimeField(auto_now=True) # Ye track karega ki order last kab update hua
+
+    # Guest-facing extras
+    kitchen_note = models.TextField(blank=True, default="", help_text="Notes from the guest for the kitchen")
+    bill_requested = models.BooleanField(default=False)
 
     def save(self, *args, **kwargs):
         if not self.order_id:

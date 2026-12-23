@@ -1,22 +1,10 @@
 {% extends 'base.html' %}
-
 {% block content %}
-  <div class="flex flex-col items-center justify-center h-[60vh] text-center">
-    <div class="bg-red-100 p-4 rounded-full text-red-600 mb-4">
-      <i class="fas fa-exclamation-triangle text-4xl"></i>
-    </div>
-
-    <h1 class="text-3xl font-bold text-gray-800 mb-2">Oops! Something went wrong</h1>
-
-    <p class="text-gray-600 text-lg mb-6">{{ message }}</p>
-
-    <div class="space-x-4">
-      <form action="{% url 'logout' %}" method="post" class="inline">
-        {% csrf_token %}
-        <button type="submit" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded transition">Logout</button>
-      </form>
-
-      <a href="#" class="text-orange-600 hover:underline font-semibold">Contact Super Admin</a>
-    </div>
-  </div>
+<div class="card mx-auto max-w-md"><div class="empty">
+  <div class="empty-icon !bg-red-50 !text-red-500">{% icon 'circle-alert' 'size-7' %}</div>
+  <p class="text-lg font-bold text-stone-800">Something's not set up yet</p>
+  <p class="mt-1 text-sm">{{ message }}</p>
+  <p class="mt-1 text-sm">Ask your restaurant owner to check your account.</p>
+  <form action="{% url 'logout' %}" method="post" class="mt-5">{% csrf_token %}<button class="btn btn-outline">{% icon 'log-out' 'size-[18px]' %}Log out</button></form>
+</div></div>
 {% endblock %}
