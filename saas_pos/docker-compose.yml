@@ -1,0 +1,32 @@
+# Production container for the POS. It joins the Accountimate stack's network
+# so that stack's nginx (which owns ports 80/443 on the server) can proxy to it.
+# See deploy/DEPLOY.md.
+services:
+  web:
+    build: .
+    container_name: restaurant360-web
+    env_file:
+      - .env
+    environment:
+      DJANGO_DB_PATH: /data/db.sqlite3
+      DJANGO_MEDIA_ROOT: /data/media
+    volumes:
+      - pos-data:/data
+    mem_limit: 350m
+    restart: unless-stopped
+    networks:
+      - edge
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/login/')"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:-master-ocr-platform_default}
+
+volumes:
+  pos-data:

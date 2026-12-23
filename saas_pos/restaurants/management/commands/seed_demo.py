@@ -6,6 +6,7 @@
 All demo logins use the password given by --password (default: demo1234).
 """
 
+import os
 import random
 from datetime import timedelta
 from decimal import Decimal
@@ -284,8 +285,10 @@ class Command(BaseCommand):
             username="admin",
             defaults=dict(role="SUPERADMIN", is_staff=True, is_superuser=True, first_name="Platform", last_name="Admin"),
         )
-        if created:
-            admin.set_password(password)
+        # On a public server, DEMO_ADMIN_PASSWORD keeps the platform admin private.
+        admin_password = os.environ.get("DEMO_ADMIN_PASSWORD")
+        if created or admin_password:
+            admin.set_password(admin_password or password)
             admin.save()
 
         # --- restaurant owner + restaurant ---

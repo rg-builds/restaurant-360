@@ -36,6 +36,8 @@ BRAND_NAME = os.environ.get('BRAND_NAME', 'SaaS POS')
 
 # Show one-tap demo logins on the login page (turn off for real customers)
 DEMO_MODE = os.environ.get('DEMO_MODE', '1') == '1'
+# Show the one-tap "Platform" (super admin) demo login. Turn off on public servers.
+DEMO_ADMIN_LOGIN = DEMO_MODE and os.environ.get('DEMO_ADMIN_LOGIN', '1') == '1'
 
 # Public base URL that table QR codes point to, e.g. https://pos.example.com
 # If unset, QR codes use this machine's LAN IP on port 8000 (handy for demos on the same Wi-Fi).
@@ -117,7 +119,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': os.environ.get('DJANGO_DB_PATH') or BASE_DIR / 'db.sqlite3',
     }
 }
 
@@ -162,7 +164,7 @@ STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+MEDIA_ROOT = os.environ.get('DJANGO_MEDIA_ROOT') or os.path.join(BASE_DIR, 'media')
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

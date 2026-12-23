@@ -1,0 +1,10 @@
+.venv
+venv
+node_modules
+db.sqlite3
+media
+staticfiles
+screenshots
+.env
+**/__pycache__
+*.log
