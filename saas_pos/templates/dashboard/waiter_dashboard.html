@@ -78,4 +78,8 @@
       </div>
     {% endfor %}
   </div>
+<script>
+  // Auto-refresh so new orders and "Ready" tables appear without tapping Refresh
+  setTimeout(function () { location.reload(); }, 15000);
+</script>
 {% endblock %}

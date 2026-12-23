@@ -1,6 +1,3 @@
-import cv2
-import numpy as np
-import base64
 import json
 import uuid
 from io import BytesIO
@@ -14,6 +11,7 @@ from django.http import JsonResponse
 from django.core.files.base import ContentFile
 from django.core.paginator import Paginator
 from decimal import Decimal
+from datetime import timedelta
 
 from accounts.models import User
 from .models import (
@@ -124,7 +122,40 @@ def dashboard_view(request):
                 "-created_at"
             )[:5]
 
+            # Avg order value today, 7-day revenue trend, top sellers
+            paid_today = Order.objects.filter(
+                restaurant=restaurant, created_at__date=today, payment_status=True
+            ).count()
+            avg_order_value = (today_revenue / paid_today) if paid_today else 0
+            week_revenue = []
+            for offset in range(6, -1, -1):
+                day = today - timedelta(days=offset)
+                amount = (
+                    Order.objects.filter(
+                        restaurant=restaurant, created_at__date=day, payment_status=True
+                    ).aggregate(s=Sum("total_amount"))["s"]
+                    or 0
+                )
+                week_revenue.append({"label": day.strftime("%a"), "amount": amount})
+            peak = max((d["amount"] for d in week_revenue), default=0) or 1
+            for d in week_revenue:
+                d["pct"] = max(4, int(float(d["amount"]) / float(peak) * 100))
+            week_total = sum(d["amount"] for d in week_revenue)
+            top_items = (
+                OrderItem.objects.filter(
+                    order__restaurant=restaurant,
+                    order__created_at__date__gte=today - timedelta(days=6),
+                )
+                .values("food_item__name")
+                .annotate(qty=Sum("quantity"))
+                .order_by("-qty")[:5]
+            )
+
             context = {
+                "avg_order_value": avg_order_value,
+                "week_revenue": week_revenue,
+                "week_total": week_total,
+                "top_items": top_items,
                 "restaurant": restaurant,
                 "today_revenue": today_revenue,
                 "today_orders_count": today_orders_count,
@@ -345,7 +376,7 @@ def delete_table(request, table_id):
 
 def guest_menu(request, restaurant_slug, table_id):
     restaurant = get_object_or_404(Restaurant, slug=restaurant_slug)
-    table = get_object_or_404(Table, unique_id=table_id)
+    table = get_object_or_404(Table, unique_id=table_id, restaurant=restaurant)
 
     # 1. Session Isolation: Agar Table ID badal gayi hai to Cart saaf karo
     if request.session.get("table_id") != str(table_id):
@@ -400,7 +431,7 @@ def item_customize(request, item_id):
 def add_customized_to_cart(request, item_id):
     if request.method == "POST":
         # FIX: Use pk instead of id for safety
-        item = get_object_or_404(MenuItem, pk=item_id)
+        item = get_object_or_404(MenuItem, pk=item_id, is_available=True)
         cart = request.session.get("cart", {})
 
         selected_addons = []
@@ -447,7 +478,7 @@ def add_to_cart_direct(request, item_id):
 
 
 def add_to_cart(request, item_id):
-    item = get_object_or_404(MenuItem, pk=item_id)
+    item = get_object_or_404(MenuItem, pk=item_id, is_available=True)
 
     cart = request.session.get("cart", {})
     cart_key = str(uuid.uuid4())[:8]
@@ -815,7 +846,9 @@ def update_order_status(request, order_id, new_status):
 
 @login_required
 def generate_bill(request, order_id):
-    order = get_object_or_404(Order, order_id=order_id)
+    order = get_object_or_404(
+        Order, order_id=order_id, restaurant=get_current_restaurant(request.user)
+    )
 
     # 1. Subtotal Calculate karein (Bina Tax ke item total)
     subtotal = sum(item.price * item.quantity for item in order.items.all())
@@ -1298,7 +1331,9 @@ def verify_payment(request):
 @login_required
 def complete_payment(request, order_id):
     if request.method == "POST":
-        order = get_object_or_404(Order, order_id=order_id)
+        order = get_object_or_404(
+            Order, order_id=order_id, restaurant=get_current_restaurant(request.user)
+        )
 
         # 1. Get Data from Form
         payment_method = request.POST.get("payment_method")  # CASH or QR_SCAN
@@ -1317,7 +1352,7 @@ def complete_payment(request, order_id):
         else:
             # QR Scan / Manual Online
             order.transaction_id = txn_id if txn_id else f"TXN-{order.pk}"
-            order.payer_name = payer_name if payer_name else "Unknown Customer"
+            order.payer_name = payer_name if payer_name else "Table guest"
 
         # 4. Save
         order.save()
@@ -1326,3 +1361,30 @@ def complete_payment(request, order_id):
         return redirect("order_success", order_id=order.order_id)
 
     return redirect("waiter_dashboard")
+
+
+@login_required
+def upi_qr(request, order_id):
+    """PNG UPI QR with the bill amount pre-filled, generated locally (no third-party QR service)."""
+    import qrcode
+    from urllib.parse import urlencode
+    from django.http import HttpResponse, Http404
+
+    order = get_object_or_404(
+        Order, order_id=order_id, restaurant=get_current_restaurant(request.user)
+    )
+    if not order.restaurant.upi_id:
+        raise Http404("No UPI ID configured")
+    params = urlencode(
+        {
+            "pa": order.restaurant.upi_id,
+            "pn": order.restaurant.name,
+            "am": f"{order.total_amount:.2f}",
+            "cu": "INR",
+            "tn": f"Order {order.order_id}",
+        }
+    )
+    img = qrcode.make(f"upi://pay?{params}")
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    return HttpResponse(buf.getvalue(), content_type="image/png")

@@ -70,7 +70,9 @@
             <span class="font-bold text-gray-900">₹{{ item.price }}</span>
 
             <div class="w-24">
-              {% if item.addon_groups.exists %}
+              {% if not item.is_available %}
+              <span class="block w-full text-center bg-gray-100 border border-gray-300 text-gray-400 font-bold py-1.5 rounded-lg text-xs">SOLD OUT</span>
+              {% elif item.addon_groups.exists %}
               <a
                 href="{% url 'item_customize' item.pk %}"
                 class="block w-full text-center bg-orange-50 border border-orange-500 text-orange-600 font-bold py-1.5 rounded-lg text-xs shadow-sm active:scale-95 transition"
@@ -102,7 +104,7 @@
         <span class="text-xs font-medium uppercase text-green-200"
           >{{ total_items }} ITEMS</span
         >
-        <span class="font-bold text-lg">₹{{ total_price }}</span>
+        <span class="font-bold text-lg">₹{{ total_price|floatformat:2 }}</span>
       </div>
       <div class="font-bold flex items-center pr-2">
         View Cart <i class="fas fa-chevron-right ml-2 text-sm"></i>

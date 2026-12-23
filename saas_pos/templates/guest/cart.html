@@ -21,7 +21,7 @@
             <div class="flex justify-between items-start mb-2">
               <div>
                 <h3 class="font-bold text-gray-800 text-lg">{{ item.name }}</h3>
-                <div class="text-sm text-gray-600">₹{{ item.price }}</div>
+                <div class="text-sm text-gray-600">₹{{ item.price|floatformat:2 }}</div>
                 
                 {% if item.addons %}
                   <div class="mt-1 flex flex-wrap gap-1">
@@ -34,7 +34,7 @@
                 {% endif %}
               </div>
               
-              <div class="font-bold text-gray-900">₹{{ item.subtotal }}</div>
+              <div class="font-bold text-gray-900">₹{{ item.subtotal|floatformat:2 }}</div>
             </div>
 
             <div class="flex items-center justify-between mt-1">
@@ -65,19 +65,19 @@
         
         <div class="flex justify-between text-sm text-gray-600">
           <span>Item Total</span>
-          <span>₹{{ subtotal }}</span>
+          <span>₹{{ subtotal|floatformat:2 }}</span>
         </div>
 
         <div class="flex justify-between text-sm text-gray-600">
           <span>Taxes & Charges (5%)</span>
-          <span>₹{{ tax_amount }}</span>
+          <span>₹{{ tax_amount|floatformat:2 }}</span>
         </div>
 
         <div class="border-t border-dashed border-gray-300 my-2"></div>
 
         <div class="flex justify-between text-xl font-extrabold text-gray-900">
           <span>To Pay</span>
-          <span>₹{{ total_price }}</span>
+          <span>₹{{ total_price|floatformat:2 }}</span>
         </div>
       </div>
 

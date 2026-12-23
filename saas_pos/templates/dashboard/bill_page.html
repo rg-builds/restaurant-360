@@ -8,7 +8,7 @@
   <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
     <div class="bg-blue-600 p-6 text-center text-white relative">
       <h1 class="text-2xl font-bold tracking-wider">TOTAL PAYABLE</h1>
-      <div class="text-4xl font-extrabold mt-2">₹{{ order.total_amount }}</div>
+      <div class="text-4xl font-extrabold mt-2">₹{{ order.total_amount|floatformat:2 }}</div>
       <p class="text-sm opacity-80 mt-1">
         Order #{{ order.order_id|slice:":8" }}
       </p>
@@ -22,14 +22,14 @@
     <div class="p-6 bg-white flex flex-col items-center border-b">
       {% if order.restaurant.upi_id %}
       <p class="text-sm font-bold text-gray-500 mb-3 uppercase tracking-wide">
-        Scan & Pay ₹{{ order.total_amount }}
+        Scan & Pay ₹{{ order.total_amount|floatformat:2 }}
       </p>
 
       <div
         class="p-2 border-2 border-dashed border-blue-300 rounded-xl relative group"
       >
         <img
-          src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa={{ order.restaurant.upi_id }}&pn={{ order.restaurant.name }}&am={{ order.total_amount }}&cu=INR"
+          src="{% url 'upi_qr' order.order_id %}"
           alt="Dynamic Payment QR"
           class="w-48 h-48 object-contain"
         />
@@ -128,7 +128,7 @@
 
         <div class="flex justify-between text-xl font-extrabold text-gray-900">
           <span>Grand Total</span>
-          <span>₹{{ order.total_amount }}</span>
+          <span>₹{{ order.total_amount|floatformat:2 }}</span>
         </div>
       </div>
     </div>
@@ -158,7 +158,7 @@
         id="cashForm"
       >
         {% csrf_token %}
-        <input type="hidden" name="payment_method" value="CASH" />
+        <input type="hidden" name="payment_method" value="CASH" id="paymentMethodInput" />
         <button
           type="button"
           onclick="confirmManualPayment('CASH')"
@@ -192,6 +192,7 @@
       confirmButtonText: "Yes, Confirm",
     }).then((result) => {
       if (result.isConfirmed) {
+        document.getElementById("paymentMethodInput").value = type;
         document.getElementById("cashForm").submit();
       }
     });

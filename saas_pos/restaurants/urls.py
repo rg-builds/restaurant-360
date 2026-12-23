@@ -43,6 +43,7 @@ urlpatterns = [
     path('order/update/<str:order_id>/<str:new_status>/', views.update_order_status, name='update_order_status'),
     path('order/bill/<str:order_id>/', views.generate_bill, name='generate_bill'),
     path('order/pay/<str:order_id>/', views.complete_payment, name='complete_payment'),
+    path('order/upi-qr/<str:order_id>/', views.upi_qr, name='upi_qr'),
 
     # --- 6. GUEST ORDERING ---
     path('menu/<slug:restaurant_slug>/<str:table_id>/', views.guest_menu, name='guest_menu'),

@@ -1,6 +1,7 @@
 
 from django.db import models
 from django.conf import settings
+import os
 import uuid
 import socket
 import qrcode
@@ -107,32 +108,32 @@ class Table(models.Model):
     qr_code = models.ImageField(upload_to='qr_codes/', blank=True, null=True)
     unique_id = models.UUIDField(default=uuid.uuid4, editable=False)
 
-    def save(self, *args, **kwargs):
-        if not self.qr_code:
-            # --- MAGIC CODE START: Auto-detect Current IP ---
+    def menu_url(self):
+        base = getattr(settings, "SITE_URL", "")
+        if not base:
+            # No public URL configured: use this machine's LAN IP so phones on the same Wi-Fi can scan
             try:
-                # Ye code computer ka asli LAN/Wi-Fi IP dhoond nikalega
                 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
                 s.connect(("8.8.8.8", 80))
                 host_ip = s.getsockname()[0]
                 s.close()
-            except:
-                host_ip = '127.0.0.1' # Agar IP na mile to localhost use karo
-            # --- MAGIC CODE END ---
+            except OSError:
+                host_ip = "127.0.0.1"
+            base = f"http://{host_ip}:{os.environ.get('PORT', '8000')}"
+        return f"{base}/menu/{self.restaurant.slug}/{self.unique_id}/"
 
-            print(f"Detected IP: {host_ip}") # Terminal me dikhega ki konsa IP uthaya
+    def generate_qr(self):
+        qr_img = qrcode.make(self.menu_url())
+        canvas = BytesIO()
+        qr_img.save(canvas, format="PNG")
+        file_name = f"qr_{self.restaurant.slug}_{self.table_number}.png"
+        self.qr_code.save(file_name, File(canvas), save=False)
 
-            qr_data = f"http://{host_ip}:8000/menu/{self.restaurant.slug}/{self.unique_id}/"
-            
-            
-            qr_img = qrcode.make(qr_data)
-            canvas = BytesIO()
-            qr_img.save(canvas, format='PNG')
-            file_name = f'qr_{self.restaurant.slug}_{self.table_number}.png'
-            self.qr_code.save(file_name, File(canvas), save=False)
-            
+    def save(self, *args, **kwargs):
+        if not self.qr_code:
+            self.generate_qr()
         super().save(*args, **kwargs)
-        
+
     def __str__(self):
         return f"{self.restaurant.name} - Table {self.table_number}"
 

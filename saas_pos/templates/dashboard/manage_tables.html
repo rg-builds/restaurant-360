@@ -23,7 +23,10 @@
 
         {% if table.qr_code %}
           <img src="{{ table.qr_code.url }}" class="w-full h-auto mb-3 border" />
-          <a href="{{ table.qr_code.url }}" download="QR_Table_{{ table.table_number }}" class="text-sm text-blue-600 hover:underline">Download / Print</a>
+          <div class="flex justify-center gap-3 text-sm">
+            <a href="{{ table.qr_code.url }}" download="QR_Table_{{ table.table_number }}" class="text-blue-600 hover:underline">Download</a>
+            <a href="{% url 'guest_menu' table.restaurant.slug table.unique_id %}" target="_blank" class="text-orange-600 hover:underline">Open menu <i class="fas fa-up-right-from-square text-xs"></i></a>
+          </div>
         {% else %}
           <p class="text-red-500">QR Error</p>
         {% endif %}
