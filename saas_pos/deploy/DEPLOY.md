@@ -18,10 +18,11 @@ SSH in first: `ssh -i ~/.ssh/master-ocr-key.pem ubuntu@13.126.151.248`.
 |---|---|
 | Show the platform admin password | `grep DEMO_ADMIN_PASSWORD ~/restaurant360/.env` |
 | Fresh demo data before a pitch (rebuilds Spice Route Kitchen, wipes test orders, makes "today" numbers current) | `cd ~/restaurant360 && docker compose exec -T web python manage.py seed_demo --reset` |
+| Bring the demo back after deleting it (also removes its leftover logins first) | same command as above |
 | Logs | `cd ~/restaurant360 && docker compose logs -f web` |
 | Restart | `cd ~/restaurant360 && docker compose restart web` |
 
-Seeding with `--reset` gives the tables new IDs, which changes their QR codes. Don't reset after you've printed QR cards for a real restaurant.
+The container creates the demo restaurant on its first start only (marker file `/data/.demo-seeded`), so deleting it isn't undone by a restart. Seeding with `--reset` gives the tables new IDs, which changes their QR codes. Don't reset after you've printed QR cards for a real restaurant.
 
 ## Redeploy after code changes
 
