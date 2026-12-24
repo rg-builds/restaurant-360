@@ -11,6 +11,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&{% block font_extra %}{% endblock %}display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="{% static 'css/app.css' %}" />
   <script src="{% static 'js/app.js' %}" defer></script>
+  {% block meta %}
+  <meta name="description" content="QR table ordering, a kitchen display and UPI billing for Indian cafés and restaurants." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="{{ BRAND_NAME }}" />
+  <meta property="og:title" content="{{ BRAND_NAME }}: run your restaurant from one phone" />
+  <meta property="og:description" content="Guests order from the table, the kitchen sees it instantly, and every bill has a UPI QR with the amount filled in." />
+  <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}" />
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/og.png' %}" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  {% endblock %}
   {% block head %}{% endblock %}
 </head>
 <body class="min-h-full {% block body_class %}{% endblock %}">
