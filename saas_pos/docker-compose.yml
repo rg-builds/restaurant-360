@@ -1,6 +1,10 @@
 # Production container for the POS. It joins the Accountimate stack's network
 # so that stack's nginx (which owns ports 80/443 on the server) can proxy to it.
 # See deploy/DEPLOY.md.
+# Fixed project name: keeps the data volume (restaurant360_pos-data) whatever
+# folder this runs from.
+name: restaurant360
+
 services:
   web:
     build: .
