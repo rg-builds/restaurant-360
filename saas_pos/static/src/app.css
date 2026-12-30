@@ -238,3 +238,14 @@
   .no-print { display: none !important; }
   body { background: white !important; }
 }
+
+/* Voice waiter mic ring */
+.voice-ring { box-shadow: 0 0 0 0 rgb(255 255 255 / 0.35); }
+#mic[data-state="listening"] .voice-ring,
+#mic[data-state="speaking"] .voice-ring { animation: voice-pulse 1.6s ease-out infinite; }
+@keyframes voice-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0.45); }
+  70% { box-shadow: 0 0 0 26px rgb(255 255 255 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0); }
+}
+#bars span { height: 4px; transition: height 0.1s ease; }

@@ -684,44 +684,51 @@ def cart_detail(request):
     )
 
 
+def create_order_from_cart(table, cart, note=""):
+    """Turn a session cart into kitchen-ready order lines. Adds to the table's open order if there is one.
+    Shared by the tap-to-order flow and the voice waiter. Returns the Order, or None if nothing was added."""
+    lines = [v for v in cart.values() if isinstance(v, dict)]
+    if not lines:
+        return None
+    with transaction.atomic():
+        order = (
+            Order.objects.select_for_update().filter(table=table, payment_status=False)
+            .exclude(status__in=["CANCELLED", "COMPLETED"])
+            .first()
+        )
+        if order:
+            order.status = "RECEIVED"
+        else:
+            order = Order(restaurant=table.restaurant, table=table, status="RECEIVED")
+        note = (note or "").strip()[:300]
+        if note:
+            order.kitchen_note = (order.kitchen_note + "\n" + note).strip()
+        order.save()
+        added = 0
+        for val in lines:
+            food_item = MenuItem.objects.filter(pk=val["item_id"], category__restaurant=table.restaurant).first()
+            if not food_item:
+                continue
+            OrderItem.objects.create(
+                order=order, food_item=food_item, quantity=val["qty"], price=val["price"],
+                customizations=val.get("addons", []), is_prepared=False,
+            )
+            added += 1
+        subtotal = sum(i.price * i.quantity for i in order.items.all())
+        order.total_amount = (subtotal * (1 + TAX_RATE)).quantize(Decimal("0.01"))
+        order.save()
+    return order if added else None
+
+
 @require_POST
 def place_order(request, table_id):
     table = get_object_or_404(Table, unique_id=table_id)
     if not table.restaurant.is_active:
         return render(request, "guest/closed.html", {"restaurant": table.restaurant, "table": table})
     cart = request.session.get("cart", {})
-    if not cart:
+    order = create_order_from_cart(table, cart, request.POST.get("note"))
+    if not order:
         return redirect("guest_menu", restaurant_slug=table.restaurant.slug, table_id=table_id)
-
-    order = (
-        Order.objects.filter(table=table, payment_status=False)
-        .exclude(status__in=["CANCELLED", "COMPLETED"])
-        .first()
-    )
-    if order:
-        order.status = "RECEIVED"
-    else:
-        order = Order(restaurant=table.restaurant, table=table, status="RECEIVED")
-    note = (request.POST.get("note") or "").strip()[:300]
-    if note:
-        order.kitchen_note = (order.kitchen_note + "\n" + note).strip()
-    order.save()
-
-    for val in cart.values():
-        if not isinstance(val, dict):
-            continue
-        food_item = MenuItem.objects.filter(pk=val["item_id"], category__restaurant=table.restaurant).first()
-        if not food_item:
-            continue
-        OrderItem.objects.create(
-            order=order, food_item=food_item, quantity=val["qty"], price=val["price"],
-            customizations=val.get("addons", []), is_prepared=False,
-        )
-
-    subtotal = sum(i.price * i.quantity for i in order.items.all())
-    order.total_amount = (subtotal * (1 + TAX_RATE)).quantize(Decimal("0.01"))
-    order.save()
-
     request.session["cart"] = {}
     request.session["last_order"] = order.order_id
     return redirect(f"{reverse('order_status', args=[order.order_id])}?placed=1")

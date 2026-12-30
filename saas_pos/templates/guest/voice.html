@@ -1,0 +1,79 @@
+{% extends 'guest/_layout.html' %}
+{% load static %}
+{% block title %}Voice waiter · {{ restaurant.name }}{% endblock %}
+{% block guest %}
+<div id="voice" class="flex min-h-dvh flex-col"
+     data-turn-url="{{ turn_url }}" data-reset-url="{{ reset_url }}" data-restaurant="{{ restaurant.name }}">
+
+  <header class="relative overflow-hidden bg-stone-900 px-5 pb-7 pt-5 text-white">
+    <div class="pointer-events-none absolute -top-24 left-1/2 size-72 -translate-x-1/2 rounded-full bg-brand-600/40 blur-3xl"></div>
+    <div class="relative flex items-center justify-between">
+      <a href="{{ menu_url }}" class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium hover:bg-white/20">{% icon 'arrow-left' 'size-3.5' %} Menu</a>
+      <span class="rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium">Table {{ table.table_number }}</span>
+    </div>
+
+    <div class="relative mt-6 text-center">
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-300">{{ restaurant.name }}</p>
+      <h1 class="mt-1 font-display text-[28px] font-bold leading-tight">Meera, your voice waiter</h1>
+      <p class="mx-auto mt-1 max-w-xs text-sm text-stone-400">Order in English, Hindi or Hinglish. She adds dishes, answers questions and sends the order to the kitchen.</p>
+    </div>
+
+    <div class="relative mt-6 flex flex-col items-center">
+      <button id="mic" type="button" aria-label="Tap to talk"
+              class="group relative grid size-28 place-items-center rounded-full bg-brand-600 text-white shadow-lift transition active:scale-95 data-[state=listening]:bg-emerald-500 data-[state=thinking]:bg-amber-500 data-[state=speaking]:bg-sky-500">
+        <span class="voice-ring absolute inset-0 rounded-full"></span>
+        <svg class="size-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+      </button>
+      <p id="status" class="mt-4 h-5 text-sm font-medium text-stone-300" aria-live="polite">Tap the mic and start talking</p>
+      <div id="bars" class="mt-2 flex h-6 items-end gap-1 opacity-0 transition" aria-hidden="true">
+        {% for i in "1234567" %}<span class="w-1 rounded-full bg-white/70"></span>{% endfor %}
+      </div>
+    </div>
+
+    <div class="relative mt-5 flex items-center justify-center gap-2" role="group" aria-label="Language">
+      <button type="button" class="chip !bg-white/10 !text-white !ring-white/20 aria-pressed:!bg-white aria-pressed:!text-stone-900" data-lang="hinglish" aria-pressed="true">Hinglish</button>
+      <button type="button" class="chip !bg-white/10 !text-white !ring-white/20 aria-pressed:!bg-white aria-pressed:!text-stone-900" data-lang="en" aria-pressed="false">English</button>
+      <button type="button" class="chip !bg-white/10 !text-white !ring-white/20 aria-pressed:!bg-white aria-pressed:!text-stone-900" data-lang="hi" aria-pressed="false">हिंदी</button>
+    </div>
+    <label class="relative mt-3 flex items-center justify-center gap-2 text-xs text-stone-400">
+      <input id="handsfree" type="checkbox" class="size-4 accent-brand-500" checked> Hands-free: keep listening after she replies
+    </label>
+  </header>
+
+  <main class="flex-1 px-4 pb-44 pt-4">
+    <div id="unsupported" class="mb-3 hidden rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
+      This browser can't listen yet. Type below instead, or open the page in Chrome.
+    </div>
+
+    <ol id="log" class="space-y-3" aria-live="polite">
+      <li class="flex gap-2">
+        <span class="grid size-8 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">M</span>
+        <div class="max-w-[82%] rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 text-[15px] shadow-sm ring-1 ring-stone-200/70">
+          Namaste! What would you like today? You can say things like
+          {% for e in examples %}<button type="button" class="example mt-1 mr-1 inline-block rounded-full bg-brand-50 px-2.5 py-0.5 text-[13px] font-medium text-brand-700 ring-1 ring-brand-200">"2 {{ e }}"</button>{% endfor %}
+          <button type="button" class="example mt-1 inline-block rounded-full bg-brand-50 px-2.5 py-0.5 text-[13px] font-medium text-brand-700 ring-1 ring-brand-200">"Kuch veg aur spicy suggest karo"</button>
+        </div>
+      </li>
+    </ol>
+  </main>
+
+  <div class="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-xl border-t border-stone-200 bg-white/95 px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur">
+    <div id="cartbar" class="mb-3 {% if not cart_summary.count %}hidden{% endif %}">
+      <button type="button" id="cart-toggle" class="flex w-full items-center justify-between rounded-2xl bg-stone-900 px-4 py-3 text-left text-white">
+        <span class="flex items-center gap-2 text-sm font-semibold">{% icon 'shopping-bag' 'size-4' %} <span id="cart-count">{{ cart_summary.count }}</span> items</span>
+        <span class="flex items-center gap-2 text-sm"><span id="cart-total" class="font-bold">{{ cart_summary.total_display }}</span>{% icon 'chevron-up' 'size-4' %}</span>
+      </button>
+      <ul id="cart-lines" class="mt-2 hidden max-h-48 space-y-1 overflow-y-auto rounded-2xl bg-stone-50 p-3 text-sm ring-1 ring-stone-200"></ul>
+    </div>
+    <form id="typed" class="flex items-center gap-2" autocomplete="off">
+      <input id="typed-input" class="input flex-1" placeholder="Or type: 2 butter naan, less spicy" aria-label="Type your order">
+      <button class="btn btn-primary shrink-0 px-4" aria-label="Send">{% icon 'arrow-right' 'size-4' %}</button>
+    </form>
+    <div class="mt-2 flex items-center justify-between text-[11px] text-stone-400">
+      <span id="latency">Speech runs in your browser · AI on the server</span>
+      <button type="button" id="reset" class="inline-flex items-center gap-1 font-medium text-stone-500 hover:text-stone-800">{% icon 'refresh-cw' 'size-3' %} New chat</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/voice.js' %}" defer></script>{% endblock %}

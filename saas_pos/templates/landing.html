@@ -10,6 +10,7 @@
     </a>
     <nav class="hidden items-center gap-6 text-sm font-semibold text-stone-600 md:flex">
       <a href="#features" class="hover:text-stone-900">Features</a>
+      <a href="#voice" class="hover:text-stone-900">Voice waiter</a>
       <a href="#how" class="hover:text-stone-900">How it works</a>
     </nav>
     <div class="ml-auto flex items-center gap-2">
@@ -89,6 +90,31 @@
       <article class="card card-pad"><span class="grid size-11 place-items-center rounded-xl bg-stone-900 text-white">{% icon 'chef-hat' %}</span><h3 class="mt-4 text-lg font-bold">Kitchen display</h3><p class="mt-1 text-stone-600">New, Cooking, Ready. Tickets change colour when they run late, a chime announces new orders, and one tap bumps a ticket, with undo.</p></article>
       <article class="card card-pad"><span class="grid size-11 place-items-center rounded-xl bg-sky-50 text-sky-600">{% icon 'concierge-bell' %}</span><h3 class="mt-4 text-lg font-bold">Floor & UPI billing</h3><p class="mt-1 text-stone-600">Waiters see which food is ready and who asked for the bill. Bills show a UPI QR with the exact amount, plus cash or card, and a clean receipt.</p></article>
       <article class="card card-pad"><span class="grid size-11 place-items-center rounded-xl bg-emerald-50 text-emerald-600">{% icon 'layout-dashboard' %}</span><h3 class="mt-4 text-lg font-bold">Owner dashboard</h3><p class="mt-1 text-stone-600">Today vs yesterday, 7-day trend, top sellers and every seated table. Mark dishes sold out in one tap, and manage staff logins.</p></article>
+    </div>
+  </section>
+
+  {# ---------- Voice waiter ---------- #}
+  <section id="voice" class="scroll-mt-20 mx-auto max-w-6xl px-5 pb-16 lg:pb-24">
+    <div class="grid items-center gap-10 overflow-hidden rounded-[32px] bg-gradient-to-br from-brand-600 to-brand-800 p-8 text-white shadow-lift lg:grid-cols-2 lg:p-12">
+      <div>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">{% icon 'sparkles' 'size-3.5' %}New · AI voice waiter</span>
+        <h2 class="mt-4 font-display text-4xl font-bold leading-tight">Guests just say it. <br class="hidden sm:block">"Do butter naan aur ek dal makhani."</h2>
+        <p class="mt-4 max-w-lg text-white/80">Meera, the voice waiter, understands English, Hindi and Hinglish. She adds dishes with the right spice level, suggests a drink, reads the order back and sends it straight to the kitchen screen. No app, no typing, and no waiting for a waiter on a busy night.</p>
+        <ul class="mt-6 grid gap-2 text-sm font-medium text-white/90 sm:grid-cols-2">
+          <li class="flex items-center gap-2">{% icon 'circle-check' 'size-4' %}Knows your live menu and sold-out dishes</li>
+          <li class="flex items-center gap-2">{% icon 'circle-check' 'size-4' %}Asks for spice level and add-ons</li>
+          <li class="flex items-center gap-2">{% icon 'circle-check' 'size-4' %}Confirms before anything reaches the kitchen</li>
+          <li class="flex items-center gap-2">{% icon 'circle-check' 'size-4' %}Works on the phone already in their hand</li>
+        </ul>
+        {% if demo_table %}<a href="{% url 'voice_waiter' demo_restaurant.slug demo_table.unique_id %}" class="btn btn-lg mt-8 bg-white text-brand-700 hover:bg-brand-50">{% icon 'volume-2' 'size-[18px]' %}Talk to the voice waiter</a>{% endif %}
+      </div>
+      <div class="mx-auto w-full max-w-sm space-y-3" aria-hidden="true">
+        <div class="ml-auto w-fit max-w-[85%] rounded-2xl rounded-tr-sm bg-stone-900 px-4 py-2.5 text-sm">Do paneer tikka medium, aur ek hara bhara kebab mild</div>
+        <div class="w-fit rounded-full bg-white/15 px-3 py-1 text-xs">Added 2 × Paneer Tikka (Medium) · 1 × Hara Bhara Kebab (Mild)</div>
+        <div class="w-fit max-w-[85%] rounded-2xl rounded-tl-sm bg-white px-4 py-2.5 text-sm text-stone-900">Done! 2 Paneer Tikka medium and 1 Hara Bhara Kebab, ₹807. Kuch aur, ya kitchen ko bhej doon?</div>
+        <div class="ml-auto w-fit rounded-2xl rounded-tr-sm bg-stone-900 px-4 py-2.5 text-sm">Haan, bhej do</div>
+        <div class="w-fit rounded-full bg-emerald-400/90 px-3 py-1 text-xs font-semibold text-emerald-950">Order sent to the kitchen</div>
+      </div>
     </div>
   </section>
 

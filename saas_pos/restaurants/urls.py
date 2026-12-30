@@ -1,5 +1,5 @@
 from django.urls import path
-from . import views
+from . import views, voice
 
 urlpatterns = [
     # --- 1. DASHBOARD ---
@@ -52,6 +52,9 @@ urlpatterns = [
 
     # --- 6. GUEST ORDERING ---
     path('menu/<slug:restaurant_slug>/<str:table_id>/', views.guest_menu, name='guest_menu'),
+    path('voice/<slug:restaurant_slug>/<str:table_id>/', voice.voice_waiter, name='voice_waiter'),
+    path('voice/<slug:restaurant_slug>/<str:table_id>/turn/', voice.voice_turn, name='voice_turn'),
+    path('voice/<slug:restaurant_slug>/<str:table_id>/reset/', voice.voice_reset, name='voice_reset'),
     
     # --- CART ACTIONS ---
     path('cart/add/<str:item_id>/', views.add_to_cart, name='add_to_cart'), 
