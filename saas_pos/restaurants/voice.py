@@ -147,7 +147,7 @@ def _openai_chat(system, messages, tools):
             "model": os.environ.get("VOICE_MODEL_ID", "gpt-4o-mini"),
             "messages": conv,
             "tools": [{"type": "function", "function": t} for t in tools],
-            "temperature": 0.3,
+            "temperature": 0.2,
             "max_tokens": 400,
         },
         timeout=30,
@@ -208,7 +208,8 @@ How to take the order:
 - Only offer dishes from the menu below. Map what the guest says to the closest dish (they may mispronounce or use Hindi names, for example "paneer tikka" or "dal").
 - If a dish is SOLD OUT, say so and suggest one similar dish.
 - If a dish has a required add-on group, ask the guest to choose before adding it.
-- Use the tools to change the cart. Never claim something is added unless the tool said ok.
+- When the guest asks for a dish ("ek chai", "one masala chai please", "do naan dena"), call add_to_cart in that same turn. Do not ask "add kar doon?" first; asking for it is the go-ahead.
+- Use the tools to change the cart. Never say something is added, removed or changed unless you called the tool in this turn and it said ok.
 - When the guest is done, read the order back with the total from view_cart and ask them to confirm. Only after a clear yes, call place_order.
 - You may suggest one drink or dessert once, briefly. Do not push.
 - If asked about things you cannot do (payments, delivery, reservations), say a staff member will help.
